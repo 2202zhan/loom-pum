@@ -1,0 +1,157 @@
+// «Что я пропустил»: непрочитанные чаты, о чём там говорили и пересказ длинных сообщений.
+// Работает без открытого чата: можно запускать прямо кнопкой ▶.
+import telegram
+
+state selected = nil
+state selectedTitle = ""
+state selectedUnread = 0
+state unreadFrom = nil
+state hideMuted = true
+state summaryId = nil
+state cursor = nil
+state stop = ["это", "что", "как", "так", "для", "все", "всё", "там", "тут", "его", "она", "они", "мне", "вот", "уже", "был", "была", "было", "есть", "если", "когда", "только", "ещё", "еще", "просто", "тоже", "меня", "тебя", "нет", "the", "and", "you", "for"]
+
+state totals = "__loading__" from telegram.chats.unreadSummary()
+state unread = "__loading__" from telegram.chats.filtered(filter: "unread", folderId: nil, count: 30, cursor: cursor)
+state recent = "__loading__" from telegram.chats.lastMessages(peerId: selected, count: min(100, max(20, selectedUnread)))
+state mentions = "__loading__" from telegram.messages.unseenMentions(peerId: selected, count: 20, cursor: nil)
+state stats = "__loading__" from telegram.analytics.messageStats(peerId: selected, from: unreadFrom, to: nil, maxMessages: 2000, topWordsLimit: 30)
+state brief = "__loading__" from telegram.messages.summarize(messageId: summaryId, toLang: "ru")
+
+func ok(x) = x != "__loading__" && x != nil
+func chatName(c) = c.title ?? c.peer.title ?? c.peerId
+func weight(c) = (c.unreadMentionCount ?? 0) * 1000 + (c.unreadCount ?? 0)
+func goodWord(w) = utf16(w.word ?? "") >= 3 && !contains(stop, lower(w.word ?? ""))
+
+on change(name) {
+    if name == "recent" && ok(recent) && count(recent) > 0 {
+        let newest = slice(sortBy(recent, m => 0 - (m.timestamp ?? 0)), 0, max(1, selectedUnread))
+        unreadFrom = newest[count(newest) - 1].timestamp
+    }
+}
+
+Screen {
+    let chats = ok(unread) ? (unread.items ?? []) : []
+    let shown = sortBy(hideMuted ? filter(chats, c => c.isMuted != true) : chats, c => 0 - weight(c))
+    let msgs = ok(recent) ? sortBy(slice(sortBy(recent, m => 0 - (m.timestamp ?? 0)), 0, max(1, selectedUnread)), m => m.timestamp ?? 0) : []
+    let mentionIds = ok(mentions) ? map(mentions.items ?? [], x => x.id) : []
+    let words = ok(stats) && unreadFrom != nil ? slice(filter(stats.topWords ?? [], w => goodWord(w)), 0, 12) : []
+
+    SectionGap()
+    Header(text: selected == nil ? "Что я пропустил" : selectedTitle).id("title")
+
+    if selected == nil {
+        Card {
+            VStack(spacing: 10, alignment: .leading) {
+                Text(ok(totals) ? "\(totals.unreadMessages ?? 0) непрочитанных в \(totals.unreadChats ?? 0) чатах" : "Считаю…").font(.headline).id("totals")
+                HStack {
+                    Text("Скрыть заглушённые").font(.caption)
+                    Spacer()
+                    Toggle(isOn: $hideMuted).id("hideMuted")
+                }
+                if unread == "__loading__" {
+                    HStack(spacing: 8) { Spinner().frame(width: 16, height: 16); Text("Загружаю чаты…").font(.caption).color(.secondary) }
+                } else if count(shown) == 0 {
+                    Text("Всё прочитано 🎉").font(.body).color(.secondary).id("empty")
+                } else {
+                    Text("Чатов: \(count(shown))").font(.caption).color(.secondary).id("chats.count")
+                    ScrollView {
+                        List(spacing: 6) {
+                            for c in shown key c.peerId {
+                                HStack(spacing: 8) {
+                                    Text(chatName(c)).font(.body).lineLimit(1)
+                                    Spacer()
+                                    if (c.unreadMentionCount ?? 0) > 0 {
+                                        Text("@\(c.unreadMentionCount)").font(.caption).padding(h: 6, v: 2).background(.orange, opacity: 0.2).color(.orange).cornerRadius(8)
+                                    }
+                                    Text("\(c.unreadCount ?? 0)").font(.caption).bold().padding(h: 8, v: 2).background(c.isMuted == true ? .surface : .accent).color(c.isMuted == true ? .secondary : .accentText).cornerRadius(10)
+                                }
+                                .padding(h: 10, v: 8).background(.surface).cornerRadius(10).fillWidth()
+                                .onTap {
+                                    selected = c.peerId
+                                    selectedTitle = chatName(c)
+                                    selectedUnread = c.unreadCount ?? 0
+                                    unreadFrom = nil
+                                    summaryId = nil
+                                    recent = "__loading__"
+                                    mentions = "__loading__"
+                                    stats = "__loading__"
+                                }
+                                .id("chat:\(c.peerId)")
+                            }
+                        }
+                    }.frame(height: 420).id("chat-list")
+                    if unread.hasEarlier == true && unread.nextCursor != nil {
+                        Button("Ещё чаты") {
+                            cursor = unread.nextCursor
+                            unread = "__loading__"
+                        }.id("more")
+                    }
+                }
+            }.padding(h: 14, v: 12).fillWidth()
+        }
+    } else {
+        Card {
+            VStack(spacing: 10, alignment: .leading) {
+                HStack(spacing: 8) {
+                    Button("← Назад") {
+                        selected = nil
+                        summaryId = nil
+                    }.id("back")
+                    Spacer()
+                    Text("\(selectedUnread) непрочит. · упоминаний \(count(mentionIds))").font(.caption).color(.secondary)
+                }
+                if count(words) > 0 {
+                    Text("О чём говорили, пока вас не было").font(.caption).bold().color(.secondary)
+                    Wrap(spacing: 6) {
+                        for w in words key w.word {
+                            Text(w.word).font(.caption).padding(h: 8, v: 4).background(.accent, opacity: 0.15).cornerRadius(10).tooltip("\(w.count) раз")
+                        }
+                    }.id("words")
+                }
+                if recent == "__loading__" {
+                    HStack(spacing: 8) { Spinner().frame(width: 16, height: 16); Text("Загружаю сообщения…").font(.caption).color(.secondary) }
+                } else if count(msgs) == 0 {
+                    Text("Сообщений нет").font(.caption).color(.secondary)
+                } else {
+                    ScrollView {
+                        List(spacing: 6) {
+                            for m in msgs key m.id {
+                                let isMention = contains(mentionIds, m.id)
+                                let long = utf16(m.text ?? "") > 280
+                                VStack(spacing: 4, alignment: .leading) {
+                                    HStack(spacing: 6) {
+                                        Text(m.author.title ?? (m.isIncoming == true ? "Собеседник" : "Вы")).font(.caption).bold().color(isMention ? .orange : .accent)
+                                        Spacer()
+                                        if m.timestamp != nil {
+                                            Text(formatDate(m.timestamp, "time")).font(size: 11).color(.secondary)
+                                        }
+                                    }
+                                    Text(m.text ?? "").font(.body).lineLimit(8).selectable()
+                                    if long {
+                                        if summaryId == m.id {
+                                            if brief == "__loading__" {
+                                                HStack(spacing: 6) { Spinner().frame(width: 12, height: 12); Text("Пересказываю…").font(.caption).color(.secondary) }
+                                            } else {
+                                                Text("Кратко: \(ok(brief) ? (brief.summaryText ?? "пересказ недоступен") : "пересказ недоступен")").font(.caption).color(.accent).fillWidth().id("brief")
+                                            }
+                                        } else {
+                                            Text("Кратко ✨").font(.caption).color(.accent).cursor("pointingHand").onTap {
+                                                summaryId = m.id
+                                                brief = "__loading__"
+                                            }.id("summarize:\(m.id)")
+                                        }
+                                    }
+                                }
+                                .padding(10).background(isMention ? color(.orange, opacity: 0.12) : .surface).cornerRadius(10).fillWidth()
+                                .id("msg:\(m.id)")
+                            }
+                        }
+                    }.frame(height: 440).id("messages")
+                }
+            }.padding(h: 14, v: 12).fillWidth()
+        }
+    }
+
+    Footer(text: selected == nil ? "Нажмите на чат: о чём говорили и пересказ длинных сообщений" : "Последние \(count(msgs)) непрочитанных · упоминания подсвечены")
+}

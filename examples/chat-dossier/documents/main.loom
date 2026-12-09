@@ -1,0 +1,177 @@
+// «Досье чата»: кто это, как вы переписываетесь, кто кому быстрее отвечает, о чём, медиа и общие группы.
+// Открывается из меню чата (••• → пункт плагина).
+import telegram
+
+state context = [:]
+state pickedSlice = ""
+state stop = ["это", "что", "как", "так", "для", "все", "всё", "там", "тут", "его", "она", "они", "мне", "вот", "уже", "был", "была", "было", "есть", "если", "когда", "только", "ещё", "еще", "просто", "тоже", "меня", "тебя", "нет", "the", "and", "you", "for"]
+
+state info = "__loading__" from telegram.profile.info(peerId: context.peerId)
+state presence = "__loading__" from telegram.profile.presence(peerId: context.peerId)
+state online = "__loading__" from telegram.chats.onlineCount(peerId: context.peerId)
+state media = "__loading__" from telegram.messages.mediaCounts(peerId: context.peerId)
+state common = "__loading__" from telegram.profile.commonChats(peerId: context.peerId, count: 30)
+state stats = "__loading__" from telegram.analytics.messageStats(peerId: context.peerId, from: nil, to: nil, maxMessages: 2000, topWordsLimit: 40)
+state pinned = "__loading__" from telegram.messages.pinned(peerId: context.peerId, count: 5, cursor: nil)
+state recent = "__loading__" from telegram.chats.lastMessages(peerId: context.peerId, count: 1000)
+
+func ok(x) = x != "__loading__" && x != nil
+func goodWord(w) = utf16(w.word ?? "") >= 3 && !contains(stop, lower(w.word ?? ""))
+func hourOf(ts) = floor(((ts + 18000) % 86400) / 3600)
+func isMine(m) = m.isIncoming != true
+// Паузы между последним сообщением одной стороны и первым ответом другой; дольше 2 суток не считаем ответом.
+func replyGaps(list, theirs) = filter(map(range(max(0, count(list) - 1)), i => (theirs ? (isMine(list[i]) && !isMine(list[i + 1])) : (!isMine(list[i]) && isMine(list[i + 1]))) ? (list[i + 1].timestamp ?? 0) - (list[i].timestamp ?? 0) : -1), g => g >= 0 && g <= 172800)
+func median(list) = count(list) == 0 ? -1 : first(slice(sortBy(list, x => x), floor(count(list) / 2), floor(count(list) / 2) + 1))
+func human(s) = s < 60 ? "\(round(s)) сек" : (s < 3600 ? "\(round(s / 60)) мин" : (s < 86400 ? "\(fixed(s / 3600, 1)) ч" : "\(fixed(s / 86400, 1)) дн"))
+
+component Section(title) {
+    VStack(spacing: 8, alignment: .leading) {
+        Text(title).font(.headline)
+        content
+    }.padding(12).background(.card).cornerRadius(12).fillWidth()
+}
+
+component Stat(label, value) {
+    VStack(spacing: 2, alignment: .leading) {
+        Text(label).font(.caption).color(.secondary)
+        Text(value).font(.headline).monospaced("digits")
+    }.padding(8).background(.surface).cornerRadius(8).grow()
+}
+
+component Badge(label, tint) {
+    Text(label).font(size: 10).bold().padding(h: 6, v: 2).background(tint, opacity: 0.16).color(tint).cornerRadius(6)
+}
+
+Screen {
+    let msgs = ok(recent) ? sortBy(recent, m => m.timestamp ?? 0) : []
+    let total = count(msgs)
+    let mine = count(filter(msgs, m => isMine(m)))
+    let firstTs = total > 0 ? (msgs[0].timestamp ?? 0) : 0
+    let lastTs = total > 0 ? (msgs[total - 1].timestamp ?? 0) : 0
+    let days = max(1, round((lastTs - firstTs) / 86400))
+    let theirReply = median(replyGaps(msgs, true))
+    let myReply = median(replyGaps(msgs, false))
+    let hourly = map(range(24), h => count(filter(msgs, m => hourOf(m.timestamp ?? 0) == h)))
+    let peakCount = max(1, first(sortBy(hourly, c => 0 - c)) ?? 1)
+    let peakHour = first(filter(range(24), h => hourly[h] == peakCount)) ?? 0
+    let words = ok(stats) ? slice(filter(stats.topWords ?? [], w => goodWord(w)), 0, 16) : []
+    let wmax = max(1, first(words).count ?? 1)
+    let slices = ok(media) ? filter([
+        ["id": "фото", "count": media.photos ?? 0, "color": "#3d9df5"],
+        ["id": "видео", "count": media.videos ?? 0, "color": "#f5a33d"],
+        ["id": "файлы", "count": media.files ?? 0, "color": "#5ac85a"],
+        ["id": "ссылки", "count": media.links ?? 0, "color": "#c35af5"],
+        ["id": "голосовые", "count": media.voice ?? 0, "color": "#ff5e7e"]
+    ], s => s.count > 0) : []
+    let title = ok(info) ? (info.peer.title ?? "Чат") : "…"
+
+    ScrollView {
+        VStack(spacing: 12, alignment: .leading) {
+            VStack(spacing: 6, alignment: .leading) {
+                HStack(spacing: 8) {
+                    Text(title).font(.title).lineLimit(1).id("dossier.title")
+                    if ok(info) && info.isVerified == true { Badge(label: "VERIFIED", tint: .accent) }
+                    if ok(info) && info.isPremium == true { Badge(label: "PREMIUM", tint: .purple) }
+                    Spacer()
+                }
+                HStack(spacing: 10) {
+                    if ok(presence) {
+                        Text(presence.status ?? "").font(.caption).color(presence.isOnline == true ? .green : .secondary).id("dossier.presence")
+                    }
+                    if ok(info) && (info.memberCount ?? 0) > 0 {
+                        Text("\(info.memberCount) участников").font(.caption).color(.secondary)
+                    }
+                    if ok(online) {
+                        Text("\(online) онлайн").font(.caption).color(.green)
+                    }
+                }
+                if ok(info) && (info.bio ?? "") != "" {
+                    Text(info.bio).font(.body).color(.secondary).selectable().id("dossier.bio")
+                }
+            }.padding(12).background(.card).cornerRadius(12).fillWidth()
+
+            Section(title: "Переписка") {
+                if recent == "__loading__" {
+                    HStack(spacing: 8) { Spinner().frame(width: 16, height: 16); Text("Загружаю сообщения…").font(.caption).color(.secondary) }
+                } else if total == 0 {
+                    Text("Сообщений нет").font(.caption).color(.secondary)
+                } else {
+                    HStack(spacing: 8) {
+                        Stat(label: "Сообщений", value: "\(total)").id("stat.total")
+                        Stat(label: "В день", value: "\(fixed(total / days, 1))")
+                        Stat(label: "Ваших", value: "\(round(mine * 100 / total))%").id("stat.mine")
+                    }
+                    HStack(spacing: 8) {
+                        Stat(label: "Вам отвечают за", value: theirReply < 0 ? "—" : human(theirReply)).id("stat.their")
+                        Stat(label: "Вы отвечаете за", value: myReply < 0 ? "—" : human(myReply)).id("stat.my")
+                        Stat(label: "Пик", value: "\(padStart(str(peakHour), 2, "0")):00")
+                    }
+                    HStack(spacing: 2, alignment: .bottom) {
+                        for h in range(24) key h {
+                            Rect().fill(h == peakHour ? .accent : "accent@0.35").frame(width: 10, height: 4 + 52 * hourly[h] / peakCount).cornerRadius(topLeading: 3, topTrailing: 3).tooltip("\(padStart(str(h), 2, "0")):00 — \(hourly[h])")
+                        }
+                    }.frame(height: 60, alignment: .bottom).id("hours")
+                    HStack {
+                        Text("00").font(.caption).color(.secondary)
+                        Spacer()
+                        Text("12").font(.caption).color(.secondary)
+                        Spacer()
+                        Text("23").font(.caption).color(.secondary)
+                    }
+                    Text("По последним \(total) сообщениям с \(formatDate(firstTs, "short")) · время ответа — медиана, паузы дольше 2 суток не учитываются").font(.caption).color(.secondary)
+                }
+            }
+
+            if count(words) > 0 {
+                Section(title: "О чём говорите") {
+                    Wrap(spacing: 6) {
+                        for w in words key w.word {
+                            Text(w.word).font(size: 11 + round(8 * w.count / wmax)).padding(h: 8, v: 4).background(.accent, opacity: 0.08 + 0.3 * w.count / wmax).color(.text).cornerRadius(10).tooltip("\(w.count) раз")
+                        }
+                    }.id("words")
+                    Text("Топ слов по \(stats.scannedCount ?? 0) сообщениям").font(.caption).color(.secondary)
+                }
+            }
+
+            if count(slices) > 0 {
+                Section(title: "Медиа") {
+                    HStack(spacing: 16) {
+                        PieChart(slices, text: "\(sum(slices, "count"))")
+                            .borderColor(.background).lineWidth(1).color(.text).tint("#ffffff")
+                            .frame(width: 150, height: 130)
+                            .onChange { pickedSlice = newValue }
+                            .id("media-pie")
+                        VStack(spacing: 6, alignment: .leading) {
+                            for s in slices key s.id {
+                                HStack(spacing: 8) {
+                                    Circle().fill(s.color).frame(width: 10, height: 10)
+                                    Text(s.id).font(.caption).bold(pickedSlice == s.id)
+                                    Spacer()
+                                    Text("\(s.count)").font(.caption).bold().monospaced("digits")
+                                }.frame(width: 140)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ok(pinned) && count(pinned.items ?? []) > 0 {
+                Section(title: "Закреплённое") {
+                    for p in slice(pinned.items ?? [], 0, 3) key p.id {
+                        Text("📌 \(p.text ?? "")").font(.caption).lineLimit(3).padding(8).background(.surface).cornerRadius(8).fillWidth().selectable()
+                    }
+                }
+            }
+
+            if ok(common) && count(common.peers ?? []) > 0 {
+                Section(title: "Общие группы · \(count(common.peers ?? []))") {
+                    Wrap(spacing: 6) {
+                        for g in slice(common.peers ?? [], 0, 30) key g.id {
+                            Text(g.title ?? g.id).font(.caption).padding(h: 8, v: 4).background(.surface).cornerRadius(8)
+                        }
+                    }.id("common")
+                }
+            }
+        }.padding(12)
+    }.fillHeight()
+}

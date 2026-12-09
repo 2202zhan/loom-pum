@@ -1,0 +1,23 @@
+{
+  "libraries" : {
+    "telegram.chats.unreadSummary" : {
+      "value" : { "unreadMessages" : 77, "unreadChats" : 3 }
+    },
+    "telegram.chats.filtered" : {
+      "value" : {
+        "items" : [
+          { "id" : "chat:1", "peerId" : "peer:2:1", "title" : "KSTU | students", "unreadCount" : 24, "unreadMentionCount" : 1, "isMuted" : false },
+          { "id" : "chat:2", "peerId" : "peer:2:2", "title" : "PrintBox", "unreadCount" : 3, "unreadMentionCount" : 0, "isMuted" : false },
+          { "id" : "chat:3", "peerId" : "peer:1:3", "title" : "Новости", "unreadCount" : 50, "unreadMentionCount" : 0, "isMuted" : true }
+        ],
+        "hasEarlier" : false
+      }
+    },
+    "telegram.chats.lastMessages" : {
+      "value" : [
+        { "author" : { "title" : "Айгерим" }, "id" : "message:2:1:0:1", "isIncoming" : true, "media" : [], "peerId" : "peer:2:1", "text" : "Завтра пара переносится на 10:00", "timestamp" : 1795218600 },
+        { "author" : { "title" : "Ерлан" }, "id" : "message:2:1:0:2", "isIncoming" : true, "media" : [], "peerId" : "peer:2:1", "text" : "Кто сдал лабу?", "timestamp" : 1795222200 }
+      ]
+    }
+  }
+}

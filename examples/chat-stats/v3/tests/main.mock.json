@@ -1,0 +1,26 @@
+{
+  "libraries" : {
+    "telegram.chats.lastMessages" : {
+      "value" : [
+        { "author" : { "title" : "Lena" }, "id" : "message:2:42:0:1", "isIncoming" : true, "media" : [], "peerId" : "peer:2:42", "text" : "привет, как дела с проектом", "timestamp" : 1795218600 },
+        { "author" : { "title" : "Lena" }, "id" : "message:2:42:0:2", "isIncoming" : true, "media" : [], "peerId" : "peer:2:42", "text" : "проект почти готов", "timestamp" : 1795222200 },
+        { "author" : { "title" : "Max" }, "id" : "message:2:42:0:3", "isIncoming" : true, "media" : [], "peerId" : "peer:2:42", "text" : "отлично", "timestamp" : 1795225800 }
+      ]
+    },
+    "telegram.analytics.messageStats" : {
+      "value" : {
+        "scannedCount" : 3,
+        "computeMs" : 1,
+        "countsBySender" : [
+          { "title" : "Lena", "count" : 2 },
+          { "title" : "Max", "count" : 1 }
+        ],
+        "topWords" : [
+          { "word" : "проект", "count" : 2 },
+          { "word" : "привет", "count" : 1 },
+          { "word" : "как", "count" : 1 }
+        ]
+      }
+    }
+  }
+}

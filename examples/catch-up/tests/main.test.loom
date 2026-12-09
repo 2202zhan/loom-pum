@@ -1,0 +1,4 @@
+test "hides muted chats and shows totals" {
+    expect(element("totals").text == "77 непрочитанных в 3 чатах")
+    expect(element("chats.count").text == "Чатов: 2")
+}

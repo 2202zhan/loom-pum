@@ -1,0 +1,24 @@
+{
+  "libraries" : {
+    "telegram.profile.info" : {
+      "value" : { "peer" : { "id" : "peer:0:7", "title" : "Lena" }, "isPremium" : true, "isVerified" : false, "bio" : "Design & coffee" }
+    },
+    "telegram.profile.presence" : {
+      "value" : { "status" : "в сети", "isOnline" : true }
+    },
+    "telegram.messages.mediaCounts" : {
+      "value" : { "photos" : 12, "videos" : 3, "files" : 5, "links" : 9, "voice" : 2 }
+    },
+    "telegram.profile.commonChats" : {
+      "value" : { "peers" : [ { "id" : "peer:2:1", "title" : "KSTU | students", "kind" : "group" } ], "count" : 1 }
+    },
+    "telegram.chats.lastMessages" : {
+      "value" : [
+        { "author" : { "title" : "Вы" }, "id" : "m1", "isIncoming" : false, "media" : [], "peerId" : "peer:0:7", "text" : "привет", "timestamp" : 1795218600 },
+        { "author" : { "title" : "Lena" }, "id" : "m2", "isIncoming" : true, "media" : [], "peerId" : "peer:0:7", "text" : "привет!", "timestamp" : 1795218900 },
+        { "author" : { "title" : "Вы" }, "id" : "m3", "isIncoming" : false, "media" : [], "peerId" : "peer:0:7", "text" : "как дела", "timestamp" : 1795219020 },
+        { "author" : { "title" : "Lena" }, "id" : "m4", "isIncoming" : true, "media" : [], "peerId" : "peer:0:7", "text" : "отлично", "timestamp" : 1795219320 }
+      ]
+    }
+  }
+}

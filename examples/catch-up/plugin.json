@@ -1,0 +1,27 @@
+{
+  "name" : "Что я пропустил",
+  "identifier" : "dev.zhan.catchup",
+  "version" : "1.0.0",
+  "author" : "Zhan",
+  "permissions" : [
+    {
+      "id" : "messages.read",
+      "required" : true,
+      "reason" : "Show unread chats, the unread messages in them, the words they use most and short summaries of long messages."
+    }
+  ],
+  "entries" : [
+    {
+      "title" : "Что я пропустил",
+      "kind" : "floatingPanel",
+      "id" : "chart",
+      "document" : "main"
+    },
+    {
+      "title" : "Что я пропустил",
+      "kind" : "chatMenu",
+      "id" : "menu",
+      "opens" : "chart"
+    }
+  ]
+}

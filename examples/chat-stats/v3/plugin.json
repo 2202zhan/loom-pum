@@ -1,0 +1,27 @@
+{
+  "name" : "Chat Stats",
+  "identifier" : "dev.zhan.chatstats",
+  "version" : "3.0.0",
+  "author" : "Zhan",
+  "permissions" : [
+    {
+      "id" : "messages.read",
+      "required" : true,
+      "reason" : "Count who wrote the recent messages, when, and which words they use in the chat you open it from."
+    }
+  ],
+  "entries" : [
+    {
+      "title" : "Chat Stats",
+      "kind" : "floatingPanel",
+      "id" : "chart",
+      "document" : "main"
+    },
+    {
+      "title" : "Chat Stats",
+      "kind" : "chatMenu",
+      "id" : "menu",
+      "opens" : "chart"
+    }
+  ]
+}

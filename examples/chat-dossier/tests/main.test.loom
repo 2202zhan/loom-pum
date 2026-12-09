@@ -1,0 +1,6 @@
+test "shows the profile and reply times" {
+    expect(element("dossier.title").text == "Lena")
+    expect(element("stat.total").text == "Сообщений 4")
+    expect(element("stat.mine").text == "Ваших 50%")
+    expect(element("stat.their").text == "Вам отвечают за 5 мин")
+}

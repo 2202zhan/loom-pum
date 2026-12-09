@@ -1,0 +1,27 @@
+{
+  "name" : "Досье чата",
+  "identifier" : "dev.zhan.dossier",
+  "version" : "1.0.0",
+  "author" : "Zhan",
+  "permissions" : [
+    {
+      "id" : "messages.read",
+      "required" : true,
+      "reason" : "Read the chat you open it from: profile, recent messages, reply times, top words, media counts, pinned messages and groups in common."
+    }
+  ],
+  "entries" : [
+    {
+      "title" : "Досье чата",
+      "kind" : "floatingPanel",
+      "id" : "chart",
+      "document" : "main"
+    },
+    {
+      "title" : "Досье чата",
+      "kind" : "chatMenu",
+      "id" : "menu",
+      "opens" : "chart"
+    }
+  ]
+}
