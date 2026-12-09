@@ -1,0 +1,107 @@
+// Chat Stats v3: авторы, активность по часам и топ слов за период.
+// Авторы и слова берутся из telegram.analytics.messageStats (до 2000 сообщений, считается вне главного потока).
+// Если формат countsBySender не распознан, авторы считаются по lastMessages (как в v1).
+// Часы считаются по lastMessages (до 1000), часовой пояс UTC+5 (18000 секунд).
+import telegram
+
+state context = [:]
+state mode = 0
+state period = 1
+state who = ""
+state debug = false
+state rangeFrom = nil
+state stop = ["это", "что", "как", "так", "для", "все", "всё", "там", "тут", "его", "она", "они", "мне", "вот", "уже", "был", "была", "было", "есть", "если", "когда", "только", "ещё", "еще", "просто", "тоже", "меня", "тебя", "нет", "the", "and", "you", "for"]
+
+state messages = "__loading__" from telegram.chats.lastMessages(peerId: context.peerId, count: 1000)
+state stats = "__loading__" from telegram.analytics.messageStats(peerId: context.peerId, from: rangeFrom, to: nil, maxMessages: 2000, topWordsLimit: 40)
+
+func msgs() = messages == "__loading__" || messages == nil ? [] : messages
+func nameOf(m) = m.author.title ?? "Unknown"
+func span(p) = p == 0 ? 86400 : (p == 1 ? 604800 : 2592000)
+func latestOf(list) = first(sortBy(list, m => 0 - (m.timestamp ?? 0))).timestamp ?? 0
+func fromFor(list, p) = p == 3 || latestOf(list) == 0 ? nil : latestOf(list) - span(p)
+func hourOf(ts) = floor(((ts + 18000) % 86400) / 3600)
+func senderName(s) = s.title ?? s.peer.title ?? s.author.title ?? s.name ?? s.peerId ?? "?"
+func senderCount(s) = s.count ?? s.messageCount ?? 0
+func remoteBars() = stats == "__loading__" || stats == nil ? [] : filter(map(stats.countsBySender ?? [], s => ["id": senderName(s), "count": senderCount(s)]), b => b.count > 0)
+func localBars(list) = sortBy(map(groupBy(list, m => nameOf(m)), g => ["id": g.key, "count": count(g.value)]), b => 0 - b.count)
+func goodWord(w) = utf16(w.word ?? "") >= 3 && !contains(stop, lower(w.word ?? ""))
+
+on change(name) {
+    if name == "messages" && messages != "__loading__" && messages != nil {
+        rangeFrom = fromFor(messages, period)
+    }
+}
+
+Screen {
+    let all = msgs()
+    let scoped = rangeFrom == nil ? all : filter(all, m => (m.timestamp ?? 0) >= rangeFrom)
+    let remote = remoteBars()
+    let authors = count(remote) > 0 ? sortBy(remote, b => 0 - b.count) : localBars(scoped)
+    let top = max(1, first(authors).count ?? 1)
+    let pool = who == "" ? scoped : filter(scoped, m => nameOf(m) == who)
+    let hourly = map(range(24), h => count(filter(pool, m => hourOf(m.timestamp ?? 0) == h)))
+    let peak = max(1, first(sortBy(hourly, c => 0 - c)) ?? 1)
+    let busiest = first(filter(range(24), h => hourly[h] == peak)) ?? 0
+    let words = stats == "__loading__" || stats == nil ? [] : slice(filter(stats.topWords ?? [], w => goodWord(w)), 0, 24)
+    let wmax = max(1, first(words).count ?? 1)
+    let mine = count(filter(scoped, m => !m.isIncoming))
+
+    SectionGap()
+    Header(text: "Chat Stats").id("title")
+    Card {
+        VStack(spacing: 10, alignment: .leading) {
+            Segments(titles: ["Авторы", "По часам", "Слова"], selected: mode, compact: true).frame(width: 300, height: 30).onChange { mode = newValue }.id("mode")
+            Segments(titles: ["24 ч", "7 дн", "30 дн", "Всё"], selected: period, compact: true).frame(width: 300, height: 30).onChange {
+                period = newValue
+                who = ""
+                rangeFrom = fromFor(msgs(), newValue)
+                stats = "__loading__"
+            }.id("period")
+
+            if messages == "__loading__" {
+                HStack(spacing: 8) { Spinner().frame(width: 16, height: 16); Text("Загружаю сообщения…").font(.caption).color(.secondary) }
+            } else if mode == 0 {
+                for bar in slice(authors, 0, 10) key bar.id {
+                    HStack(spacing: 8) {
+                        Text(bar.id).font(.body).color(.text).lineLimit(1).frame(width: 110)
+                        Rect().fill(who == "" || who == bar.id ? .accent : "accent@0.35").frame(width: 8 + 150 * bar.count / top, height: 14).cornerRadius(4).animation(duration: 0.2, curve: "easeOut")
+                        Text("\(bar.count)").font(.body).color(.secondary).monospaced("digits")
+                    }.onTap { who = who == bar.id ? "" : bar.id }.id("bar:\(bar.id)").transition("fade")
+                }
+                Text(count(remote) > 0 ? "analytics · \(stats.scannedCount ?? 0) сообщ. · нажмите на автора для графика по часам" : "по последним \(count(scoped)) сообщ. · нажмите на автора для графика по часам").font(.caption).color(.secondary).id("authors.source")
+            } else if mode == 1 {
+                Text(who == "" ? "Все участники" : "\(who) · нажмите, чтобы сбросить").font(.caption).color(.secondary).onTap { who = "" }.id("who")
+                HStack(spacing: 2, alignment: .bottom) {
+                    for h in range(24) key h {
+                        Rect().fill(h == busiest ? .accent : "accent@0.35").frame(width: 10, height: 4 + 72 * hourly[h] / peak).cornerRadius(topLeading: 3, topTrailing: 3).tooltip("\(padStart(str(h), 2, "0")):00 — \(hourly[h])")
+                    }
+                }.frame(height: 80, alignment: .bottom).id("hours")
+                HStack {
+                    Text("00").font(.caption).color(.secondary)
+                    Spacer()
+                    Text("12").font(.caption).color(.secondary)
+                    Spacer()
+                    Text("23").font(.caption).color(.secondary)
+                }
+                Text(count(pool) == 0 ? "Нет сообщений" : "Пик: \(padStart(str(busiest), 2, "0")):00 · \(peak) сообщ. · по последним \(count(pool))").font(.caption).color(.secondary).id("peak")
+            } else {
+                if stats == "__loading__" {
+                    HStack(spacing: 8) { Spinner().frame(width: 16, height: 16); Text("Считаю слова…").font(.caption).color(.secondary) }
+                } else if count(words) == 0 {
+                    Text("Нет данных по словам (analytics недоступен или пусто)").font(.caption).color(.secondary).id("words.empty")
+                } else {
+                    Wrap(spacing: 6) {
+                        for w in words key w.word {
+                            Text(w.word).font(size: 11 + round(9 * w.count / wmax)).padding(h: 8, v: 4).background(.accent, opacity: 0.08 + 0.3 * w.count / wmax).color(.text).cornerRadius(10).tooltip("\(w.count) раз")
+                        }
+                    }.id("words")
+                    Text("Топ слов по \(stats.scannedCount ?? 0) сообщ. · \(stats.computeMs ?? 0) мс").font(.caption).color(.secondary)
+                }
+            }
+
+            Text(debug ? "debug: \(stats == "__loading__" || stats == nil ? "stats нет" : str(first(stats.countsBySender ?? [])))" : "ⓘ").font(size: 10).color(.secondary).lineLimit(3).onTap { debug = !debug }.id("debug")
+        }.padding(h: 14, v: 12).fillWidth()
+    }
+    Footer(text: "\(count(scoped)) сообщ. за период · ваших \(mine)")
+}
