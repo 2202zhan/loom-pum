@@ -1,0 +1,11 @@
+{
+  "libraries" : {
+    "telegram.chats.unreadPeerIds" : {
+      "value" : [
+        "peer:2:42",
+        "peer:2:43",
+        "peer:0:7"
+      ]
+    }
+  }
+}

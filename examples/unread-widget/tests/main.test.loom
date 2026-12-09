@@ -1,0 +1,5 @@
+test "shows totals and the most important chats" {
+    expect(element("value").text == "77")
+    expect(element("subtitle").text == "сообщений в 3 чатах")
+    expect(element("row:peer:2:2").text == "KSTU | students @ 24")
+}

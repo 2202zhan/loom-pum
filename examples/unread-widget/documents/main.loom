@@ -1,0 +1,30 @@
+// Виджет «Непрочитанное»: сколько непрочитанных сообщений и три самых важных чата.
+// Чаты с упоминаниями идут первыми, заглушённые не показываются.
+import telegram
+
+state context = [:]
+state totals = "__loading__" from telegram.chats.unreadSummary()
+state unread = "__loading__" from telegram.chats.filtered(filter: "unread", folderId: nil, count: 20, cursor: nil)
+
+func ok(x) = x != "__loading__" && x != nil
+func chatName(c) = c.title ?? c.peer.title ?? c.peerId
+func weight(c) = (c.unreadMentionCount ?? 0) * 1000 + (c.unreadCount ?? 0)
+
+VStack(spacing: 6, alignment: .leading) {
+    let chats = ok(unread) ? sortBy(filter(unread.items ?? [], c => c.isMuted != true), c => 0 - weight(c)) : []
+
+    Text("Непрочитанное").font(size: 13).color(.secondary).id("title")
+    Text(ok(totals) ? "\(totals.unreadMessages ?? 0)" : "—").font(size: 34, weight: .bold).counter().id("value")
+    Text(ok(totals) ? "сообщений в \(totals.unreadChats ?? 0) чатах" : "загрузка…").font(size: 12).color(.secondary).id("subtitle")
+
+    for c in slice(chats, 0, 3) key c.peerId {
+        HStack(spacing: 6) {
+            Text(chatName(c)).font(size: 12).lineLimit(1)
+            Spacer()
+            if (c.unreadMentionCount ?? 0) > 0 {
+                Text("@").font(size: 11).bold().color(.orange)
+            }
+            Text("\(c.unreadCount ?? 0)").font(size: 11).bold().padding(h: 6, v: 1).background(.accent).color(.accentText).cornerRadius(8)
+        }.id("row:\(c.peerId)")
+    }
+}.padding(16).fillWidth().fillHeight().background(.surface)

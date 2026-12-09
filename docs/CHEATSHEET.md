@@ -149,7 +149,9 @@ ChartLegend(series:, visible: $visible, style:)
 - `import telegram`; `telegram.chats.lastMessages(peerId:, count:)` → список сообщений `{id, peerId, author: {title}, text, timestamp, isIncoming, media: []}`
 - Права в `plugin.json` (например, `messages.read`). Окно, запущенное через ▶, получает пустой `context`. Нужно открыть живой чат → меню → свой пункт.
 - Шаблоны входов (entries): Empty add-on, Panel, Side panel, Menu action, Header button, Chat badge, Widget, Bubble, Settings page, Page, Modal window, Overlay, Automation (по расписанию 60 с – 24 ч), Watcher (на каждое входящее), Command (/команда), Chart, Confirmed action.
-- Виды входов, которые встречались: `floatingPanel`, `chatMenu`.
+- Виды входов, которые встречались: `floatingPanel`, `chatMenu` (шаблон Chart), `widget` (шаблон Widget, см. `docs/templates/widget/`).
+- Права, которые встречались в шаблонах: `messages.read` (Chart), `chats.read` (Widget).
+- У виджета корень — обычный `VStack(...).padding(16).fillWidth().fillHeight().background(.surface)`, без `Screen`.
 
 ### Полный Telegram API: `docs/TELEGRAM-API.md`
 
