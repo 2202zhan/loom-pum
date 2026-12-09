@@ -1,0 +1,115 @@
+title "Comet Sweep"
+// Bodies spawn by appending rows · bullets are bullet: true · p2d.burst sparks on every hit
+import p2d
+
+func clampX(x) = min(380, max(20, x))
+func clampY(y) = min(420, max(260, y))
+
+state rocks = []
+state shots = []
+state n = 0
+state score = 0
+state best = 0
+state lives = 3
+state over = false
+state firing = false
+state cool = 0.0
+state spawn = 0.6
+state tx = 200
+state ty = 380
+state mx = 0
+state my = 0
+
+on key(code, down) {
+    if code == "left" || code == "a" { mx = down ? -1 : (mx < 0 ? 0 : mx) }
+    if code == "right" || code == "d" { mx = down ? 1 : (mx > 0 ? 0 : mx) }
+    if code == "up" || code == "w" { my = down ? -1 : (my < 0 ? 0 : my) }
+    if code == "down" || code == "s" { my = down ? 1 : (my > 0 ? 0 : my) }
+    if code == "space" { firing = down }
+    if down && code == "r" { rocks = []; shots = []; score = 0; lives = 3; over = false; spawn = 0.6; tx = 200; ty = 380; p2d.reset() }
+}
+
+on tap(x, y) {
+    let s = p2d.body("ship")
+    if s != nil && !over { n += 1; shots.append(["id": "b\(n)", "x": s.x - 2, "y": s.y - 30]) }
+}
+on drag(id, x, y) { tx = clampX(x); ty = clampY(y) }
+
+on tick(dt) {
+    tx = clampX(tx + mx * 360 * dt)
+    ty = clampY(ty + my * 300 * dt)
+    let s = p2d.body("ship")
+    if s != nil { p2d.velocity("ship", max(-1200, min(1200, (tx - s.x) * 14)), max(-1200, min(1200, (ty - s.y) * 14))) }
+    if !over {
+        cool = max(0, cool - dt)
+        if firing && cool == 0 && s != nil {
+            cool = 0.14
+            n += 1
+            shots.append(["id": "b\(n)", "x": s.x - 2, "y": s.y - 30])
+        }
+        spawn -= dt
+        if spawn <= 0 {
+            spawn = max(0.3, 1.0 - score / 600)
+            n += 1
+            rocks.append(["id": "r\(n)", "x": 20 + random(n * 7, 340), "s": 22 + random(n * 13, 26), "vx": random(n * 5, 120) - 60, "vy": 110 + random(n * 3, 90) + score / 6, "hue": random(n * 11, 360)])
+        }
+    }
+}
+
+on collide(a, b, impact) {
+    let rock = substring(a, 0, 1) == "r" ? a : (substring(b, 0, 1) == "r" ? b : "")
+    let other = rock == a ? b : a
+    if rock != "" && (substring(other, 0, 1) == "b" || other == "ship") {
+        let r = p2d.body(rock)
+        if r != nil { p2d.burst(r.x, r.y, 22, 340) }
+        rocks = filter(rocks, k => k.id != rock)
+        if other == "ship" {
+            if !over {
+                lives -= 1
+                if lives <= 0 { over = true; best = max(best, score) }
+            }
+        } else {
+            shots = filter(shots, k => k.id != other)
+            score += 10
+        }
+    }
+}
+
+on sensor(s, o) {
+    if s == "edge.top" || s == "edge.bottom" {
+        if substring(o, 0, 1) == "b" { shots = filter(shots, k => k.id != o) }
+        if substring(o, 0, 1) == "r" { rocks = filter(rocks, k => k.id != o) }
+    }
+}
+
+VStack(spacing: 10, alignment: .leading) {
+    HStack(spacing: 12) {
+        VStack(spacing: 2, alignment: .leading) {
+            Text("Comet Sweep").font(.title)
+            Text("Click the game first · arrows or WASD fly, hold Space to fire · drag to fly, click to fire · R restarts").font(.caption).color(.secondary)
+        }
+        Spacer()
+        VStack(spacing: 2, alignment: .trailing) {
+            Text("\(score)").font(size: 22, weight: "bold").monospaced("digits").id("sweep.score")
+            Text("\(lives) ♥ · best \(best)").font(.caption).color(.secondary).monospaced("digits")
+        }
+        Button("Restart") { rocks = []; shots = []; score = 0; lives = 3; over = false; spawn = 0.6; tx = 200; ty = 380; p2d.reset() }.id("sweep.restart")
+    }
+    Physics(gravity: [0, 0], bounds: false) {
+        for i in range(48) key i {
+            Circle().fill("#ffffff", opacity: 0.25 + random(i * 17, 6) * 0.1).frame(width: 1 + random(i * 3, 3), height: 1 + random(i * 3, 3)).offset(x: random(i * 31, 400), y: random(i * 57, 440))
+        }
+        Rect().frame(width: 400, height: 10).offset(x: 0, y: -80).body(.static, sensor: true).id("edge.top")
+        Rect().frame(width: 400, height: 10).offset(x: 0, y: 480).body(.static, sensor: true).id("edge.bottom")
+        for r in rocks key r.id {
+            Circle().fill(hsl(r.hue, 45, 52)).stroke(hsl(r.hue, 50, 70), width: 2).frame(width: r.s, height: r.s).offset(x: r.x, y: -40).body(.dynamic, shape: .circle, restitution: 0.5, gravityScale: 0, velocity: [r.vx, r.vy], spin: 120).id(r.id)
+        }
+        for b in shots key b.id {
+            Rect().fill("#7df9ff").frame(width: 4, height: 14).cornerRadius(2).offset(x: b.x, y: b.y).body(.dynamic, shape: .box, density: 0.2, bullet: true, fixedRotation: true, gravityScale: 0, velocity: [0, -760]).id(b.id)
+        }
+        ZStack { Text("▲").font(size: 26, weight: "bold").color(over ? "#555b6e" : "#ffb3c7") }.frame(width: 30, height: 30).offset(x: 185, y: 365).body(.kinematic, shape: .circle).id("ship")
+        if over {
+            Text("Hull breached · \(score) points · press R").font(size: 18, weight: "bold").color("#ffffff").frame(width: 400).offset(x: 0, y: 200)
+        }
+    }.frame(width: 400, height: 440).background("#0b1020").cornerRadius(14).clip().id("sweep.field")
+}.padding(16)

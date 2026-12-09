@@ -1,0 +1,97 @@
+title "Lantern Leap"
+// fixedRotation hero · p2d.raycast finds the ground · kinematic mover carries the hero · sensors collect lanterns
+import p2d
+
+state ledges = [["id": "g0", "x": 0, "y": 400, "w": 150], ["id": "g1", "x": 250, "y": 400, "w": 150], ["id": "l0", "x": 30, "y": 327, "w": 90], ["id": "l1", "x": 290, "y": 323, "w": 80], ["id": "l2", "x": 170, "y": 255, "w": 80], ["id": "l3", "x": 300, "y": 191, "w": 90], ["id": "l4", "x": 30, "y": 196, "w": 90], ["id": "l5", "x": 150, "y": 128, "w": 80], ["id": "l6", "x": 300, "y": 77, "w": 90], ["id": "l7", "x": 20, "y": 81, "w": 70]]
+state all = [["id": "c0", "x": 75, "y": 302], ["id": "c1", "x": 330, "y": 298], ["id": "c2", "x": 210, "y": 230], ["id": "c3", "x": 345, "y": 166], ["id": "c4", "x": 75, "y": 170], ["id": "c5", "x": 190, "y": 102], ["id": "c6", "x": 345, "y": 51], ["id": "c7", "x": 55, "y": 55], ["id": "c8", "x": 200, "y": 349]]
+state lanterns = [["id": "c0", "x": 75, "y": 302], ["id": "c1", "x": 330, "y": 298], ["id": "c2", "x": 210, "y": 230], ["id": "c3", "x": 345, "y": 166], ["id": "c4", "x": 75, "y": 170], ["id": "c5", "x": 190, "y": 102], ["id": "c6", "x": 345, "y": 51], ["id": "c7", "x": 55, "y": 55], ["id": "c8", "x": 200, "y": 349]]
+state run = 0
+state grounded = false
+state carry = 0
+state moverV = 70
+state hx = 40
+state time = 0.0
+state best = 0
+state falls = 0
+state done = false
+
+on key(code, down) {
+    if code == "left" || code == "a" { run = down ? -1 : (run < 0 ? 0 : run) }
+    if code == "right" || code == "d" { run = down ? 1 : (run > 0 ? 0 : run) }
+    if code == "up" || code == "w" || code == "space" {
+        let h = p2d.body("hero")
+        if h != nil {
+            if down && grounded { p2d.velocity("hero", h.vx, -760); grounded = false }
+            if !down && h.vy < -320 { p2d.velocity("hero", h.vx, -320) }
+        }
+    }
+    if down && code == "r" { lanterns = all; time = 0.0; falls = 0; done = false; run = 0; p2d.reset() }
+}
+
+on tap(x, y) {
+    let h = p2d.body("hero")
+    if h != nil && grounded { p2d.velocity("hero", x < h.x ? -230 : 230, -760); grounded = false }
+}
+on drag(id, x, y) { run = x < hx - 12 ? -1 : (x > hx + 12 ? 1 : 0) }
+on drop(id, x, y, vx, vy) { run = 0 }
+
+on tick(dt) {
+    if !done { time += dt }
+    let m = p2d.body("mover")
+    if m != nil {
+        if m.x > 225 { moverV = -70 }
+        if m.x < 175 { moverV = 70 }
+        p2d.velocity("mover", moverV, 0)
+    }
+    let h = p2d.body("hero")
+    if h != nil {
+        hx = h.x
+        let ground = p2d.raycast(h.x - 9, h.y, h.x - 9, h.y + 19) ?? p2d.raycast(h.x + 9, h.y, h.x + 9, h.y + 19)
+        grounded = ground != nil && h.vy > -50
+        carry = ground != nil && ground.id == "mover" ? moverV : 0
+        p2d.velocity("hero", run * 230 + carry, h.vy)
+    }
+}
+
+on sensor(s, o) {
+    if o == "hero" && s == "lava" { falls += 1; p2d.place("hero", 40, 380); p2d.velocity("hero", 0, 0) }
+    if o == "hero" && substring(s, 0, 1) == "c" {
+        let c = first(lanterns, l => l.id == s)
+        if c != nil {
+            lanterns = filter(lanterns, l => l.id != s)
+            p2d.burst(c.x, c.y, 18, 240)
+            if count(lanterns) == 0 { done = true; best = best == 0 ? round(time) : min(best, round(time)); p2d.confetti(140) }
+        }
+    }
+}
+
+VStack(spacing: 10, alignment: .leading) {
+    HStack(spacing: 12) {
+        VStack(spacing: 2, alignment: .leading) {
+            Text("Lantern Leap").font(.title)
+            Text("Click the game first · ← → run · ↑ or Space jumps (hold for higher) · click jumps toward it, drag to run · R restarts").font(.caption).color(.secondary)
+        }
+        Spacer()
+        VStack(spacing: 2, alignment: .trailing) {
+            Text("\(9 - count(lanterns)) / 9").font(size: 22, weight: "bold").monospaced("digits").id("leap.score")
+            Text("\(fixed(time, 1)) s · \(falls) falls\(best > 0 ? " · best \(best) s" : "")").font(.caption).color(.secondary).monospaced("digits")
+        }
+        Button("Restart") { lanterns = all; time = 0.0; falls = 0; done = false; run = 0; p2d.reset() }.id("leap.restart")
+    }
+    Physics(gravity: [0, 1900], bounds: true) {
+        Rect().fill("#ff6b3d").frame(width: 100, height: 14).offset(x: 150, y: 426).body(.static, sensor: true).id("lava")
+        for l in ledges key l.id {
+            Rect().fill(l.y == 400 ? "#3d5a40" : "#5b7f52").frame(width: l.w, height: l.y == 400 ? 40 : 14).cornerRadius(l.y == 400 ? 0 : 5).offset(x: l.x, y: l.y).body(.static, shape: .box, friction: 0).id(l.id)
+        }
+        Rect().fill("#b08a5a").frame(width: 60, height: 12).cornerRadius(4).offset(x: 170, y: 357).body(.kinematic, shape: .box, friction: 0).id("mover")
+        for c in lanterns key c.id {
+            Circle().fill("#ffd166").frame(width: 16, height: 16).shadow(color: "#ffb703", radius: 8).offset(x: c.x - 8, y: c.y - 8).body(.static, sensor: true).id(c.id)
+        }
+        ZStack {
+            HStack(spacing: 5) { Circle().fill("#1b1f2a").frame(width: 5, height: 5); Circle().fill("#1b1f2a").frame(width: 5, height: 5) }.offset(x: run < 0 ? -3 : (run > 0 ? 3 : 0), y: -4)
+        }.frame(width: 22, height: 30).background("#e9f0ff").cornerRadius(6).offset(x: 29, y: 360).body(.dynamic, shape: .box, friction: 0, fixedRotation: true).id("hero")
+        if done {
+            Text("All lanterns lit in \(round(time)) s · press R").font(size: 18, weight: "bold").color("#ffffff").frame(width: 400).offset(x: 0, y: 30)
+        }
+    }.frame(width: 400, height: 440).background("#1d2540").cornerRadius(14).clip().id("leap.field")
+}.padding(16)

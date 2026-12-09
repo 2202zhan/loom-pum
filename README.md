@@ -5,6 +5,8 @@
 - [`docs/CHEATSHEET.md`](docs/CHEATSHEET.md) — шпаргалка по синтаксису и API
 - [`docs/basics/`](docs/basics) — официальные демо из раздела Basics
 - [`docs/developer-tools/`](docs/developer-tools) — демо инструментов редактора
+- [`docs/games/`](docs/games) — игровые демо: 2D- и 3D-физика
+- [`docs/telegram/`](docs/telegram) — демо с данными Telegram
 - [`examples/chat-stats/`](examples/chat-stats) — плагин «кто сколько пишет в чате»
 
 Демо скопированы из встроенной галереи Loom Developer, чтобы на них можно было ссылаться.

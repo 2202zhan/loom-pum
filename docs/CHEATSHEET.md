@@ -151,6 +151,66 @@ ChartLegend(series:, visible: $visible, style:)
 - Шаблоны входов (entries): Empty add-on, Panel, Side panel, Menu action, Header button, Chat badge, Widget, Bubble, Settings page, Page, Modal window, Overlay, Automation (по расписанию 60 с – 24 ч), Watcher (на каждое входящее), Command (/команда), Chart, Confirmed action.
 - Виды входов, которые встречались: `floatingPanel`, `chatMenu`.
 
+### Библиотеки `inbox` и `finder` (из `docs/telegram/01-message-finder.loom`)
+
+```loom
+import inbox
+import finder
+state recent = nil from inbox.messages.recent()        // последние сообщения по всем чатам; при ошибке/паузе recent.status != nil ("suspended" = чтение на паузе)
+let result = await inbox.messages.search(nil, needle, 20)   // поиск: (peer?|nil = везде, текст, лимит) → result.messages
+finder.open(message.id, message.threadId)              // открыть сообщение в Telegram
+finder.initials(name, kind)  finder.avatarColor(id)  finder.time(timestamp)   // хелперы для аватарок и времени
+on change(name) { if name == "recent" { ... } }        // срабатывает при обновлении source-слота
+```
+Поля сообщения, которые встречались: `id, peerId, threadId, text, timestamp, time, isIncoming, media, author.{id, title, username, initials, kind}`.
+Отменить устаревший поиск: счётчик `revision` + `time.cancelAwaits()`. `SearchField(...).loading(bool)` показывает спиннер.
+`meta structuralAnimation = 0` задаёт метаданные экрана в начале файла (значение не описано).
+
+## Игры: 2D-физика (`import p2d`), см. `docs/games/`
+
+```loom
+Physics(gravity: [0, 900], bounds: true|false, hz: 120, tickHz: 30, paused: b, timeScale: 1, pauseAnimations: true,
+        layers: ["player", "ground"], world: [w, h], camera: .follow("hero", smoothing:, deadZone: [x, y], lookAhead: [0.2, 0], zoom: 1.25, shake: 14)) {
+    Rect()....offset(x:, y:).body(.static|.dynamic|.kinematic|.sensor|.platformer, shape: .box|.circle|.rounded, radius:,
+        friction:, restitution:, density:, bullet: true, fixedRotation: true, gravityScale: 0, velocity: [vx, vy], spin:,
+        angularDamping:, sensor: true, layer: "player", collidesWith: [...], drag: true, collide: false, events: false).id("hero")
+    .joint(kind: .spring, hertz: 3, damping: 0.83, length: 0)
+    .body(.platformer, speed: 200, jumpHeight: 60, airJumps: 1)    // готовый контроллер платформера (coyote time, буфер прыжка)
+}
+```
+Координаты: `offset(x:, y:)` = левый верхний угол, `p2d.body(id).x/.y` = центр.
+
+`p2d.`: `body(id)` → {x, y, vx, vy} | nil, `velocity(id, vx, vy)`, `place(id, x, y)`, `glide(id, x, y, seconds)` (→ событие `arrive`), `reset()`, `burst(x, y, count, speed)`, `confetti(n)`, `raycast(x1, y1, x2, y2, [layers]?)` → {id} | nil, `tile(x, y)`, `setTile(x, y, n)`, `path(x1, y1, x2, y2, diagonal)` → [[x, y]] | nil (A*), `controller(id)` → {state, grounded, x, y, vx, vy}, `input(id, dir, jump)`, `play(spriteId, clip, once)`, `cameraShake(0.6)`, `time()`
+
+События: `on tick(dt)`, `on fixedTick(dt)`, `on key(code, down)` (коды "left", "right", "up", "down", "space", "return", "escape", буквы), `on tap(x, y)`, `on drag(id, x, y)`, `on drop(id, x, y, vx, vy)`, `on collide(a, b, impact)`, `on sensor(sensorId, otherId)`, `on land(id, speed)`, `on arrive(id)`, `on settle()`, `on spriteEvent(name, id, clip)`, `on spriteEnd(id, clip)`
+
+Ассеты прямо в коде:
+```loom
+pixels tiles(palette: ["g": "#5bbf4a", ...], size: [64, 8], data: """ ...ASCII-пиксели, тайлы через пробел... """)
+spritesheet hero(image: "heroArt", frame: 8, clips: ["run": ["frames": [2, 3], "fps": 10, "events": ["0": "step"]], "wave": [..., "loop": false, "next": "idle"]])
+tilemap level(tileset: "tiles", tile: 8, legend: ["#": 0], collision: ["#": .solid, "=": .oneWay, "/": .slopeRight], triggers: ["^": "spikes"], markers: ["@": "spawn"], data: """ ... """)
+tilemap castle(tiled: """{...Tiled JSON...}""")
+Tilemap("level", scale: 2, layer: "ground")   Sprite("hero", clip:, flip:, speed:, scale: 2)
+```
+
+## Игры: 3D (`import g3d`)
+
+```loom
+Scene3D(camera: .follow("ball", offset: [0, 9, 5], smoothing:, fov:, deadZone: [x, y, z], lookAhead:, bounds: [[..], [..]], shake:) | .perspective(fov:, position: [..]),
+        background: "#hex", fog: [near, far], fogColor:, layers: [...]) {
+    Light(.ambient|.directional|.point, color:, intensity:, direction: [..], range:).position([..])
+    Mesh(.box|.sphere|.cylinder|.plane).size([w, h, d] | n).position([x, y, z]).rotation([..])
+        .color("#hex") | .material(.pbr("#hex", roughness:, metalness:) | .unlit("#hex"))
+        .body3d(.static|.dynamic|.sensor|.character, density:, friction:, restitution:, linearDamping:, velocity: [..], sensor: true, layer:, collidesWith:)
+        .visible(false).castShadow(false).tag("rock").navmesh().id("ball")
+    Group { ... }.position([..]).rotation([..])
+}
+```
+`g3d.`: `position(id)` → [x, y, z], `place(id, x, y, z)`, `push(id, x, y, z)`, `gravity(x, y, z)`, `hit(id, tag, margin)`, `time()`, `reset()`, `cameraShake(1)`, `navPath(...)` → [[x, y, z]] | nil, `navigate(id, x, y, z, speed)`
+События: `on tap3d(id, x, y, z)`, `on collide3d(a, b, speed)`, `on sensor3d(s, o)`, `on arrive3d(id)`
+
+Ещё функции из игр: `floor`, `abs`, `sqrt`, `sin`, `min`, `fixed(x, 1)`, `random(seed, max)`, `random()`, `substring(s, from, len)`, `lower`, `split`, `replace`, `contains`, `startsWith`, `first(list, predicate)`; модификаторы `.stroke(color, width:)`, `.opacity()`, `.rotation(deg)`, `.mask(image:, slice:, assetScale:)`, `.padding(leading:, top:, bottom:, trailing:)`, `.frame(maxWidth:)`.
+
 ## Тесты и моки
 
 `tests/main.mock.json`: `{"libraries": {"telegram.chats.lastMessages": {"value": [...]}}}` подменяет источник.
@@ -166,7 +226,8 @@ Errors, Journal, Access, State (живое редактирование слот
 
 ## Неизвестно / проверить
 
-- Полный API `telegram.*`: какие ещё методы, кроме `chats.lastMessages`, и есть ли потолок на `count`
+- Полный API `telegram.*` и `inbox.*`: какие ещё методы, кроме `chats.lastMessages`, `messages.recent`, `messages.search`; есть ли потолок на `count`
+- Как подписи `on key` и `on tap` работают внутри плагина-панели, а не только в превью демо
 - Формат `plugin.json` в виде JSON
 - Что ещё лежит в `context` (кроме `peerId`)
 - Как Widget / Bubble / Watcher получают данные

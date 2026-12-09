@@ -1,0 +1,76 @@
+title "Grotto Tilt"
+// g3d.gravity tilts the world · follow camera · sensor pits and goal · PBR metal ball
+import g3d
+
+state walls = [["x": 0, "z": -5.1, "w": 10.4, "d": 0.2], ["x": 0, "z": 5.1, "w": 10.4, "d": 0.2], ["x": -5.1, "z": 0, "w": 0.2, "d": 10.4], ["x": 5.1, "z": 0, "w": 0.2, "d": 10.4], ["x": -2, "z": -3, "w": 6, "d": 0.2], ["x": 2, "z": -1, "w": 6, "d": 0.2], ["x": -2, "z": 1, "w": 6, "d": 0.2], ["x": 2, "z": 3, "w": 6, "d": 0.2]]
+state pits = [["id": "pit0", "x": 0.4, "z": -2.45], ["id": "pit1", "x": -0.6, "z": 0.45], ["id": "pit2", "x": 1.6, "z": 2.45]]
+state dx = 0
+state dz = 0
+state tx = 0.0
+state tz = 0.0
+state time = 0.0
+state best = 0.0
+state falls = 0
+state done = false
+
+on key(code, down) {
+    if code == "left" || code == "a" { dx = down ? -1 : (dx < 0 ? 0 : dx) }
+    if code == "right" || code == "d" { dx = down ? 1 : (dx > 0 ? 0 : dx) }
+    if code == "up" || code == "w" { dz = down ? -1 : (dz < 0 ? 0 : dz) }
+    if code == "down" || code == "s" { dz = down ? 1 : (dz > 0 ? 0 : dz) }
+    if down && code == "r" { time = 0.0; falls = 0; done = false; dx = 0; dz = 0; g3d.reset() }
+}
+
+on tap3d(id, x, y, z) {
+    let b = g3d.position("ball")
+    if b != nil {
+        let ex = x - b[0]
+        let ez = z - b[2]
+        let l = max(0.01, sqrt(ex * ex + ez * ez))
+        dx = ex / l
+        dz = ez / l
+    }
+}
+
+on tick(dt) {
+    if !done { time += dt }
+    tx = tx + (dx * 14 - tx) * min(1, dt * 6)
+    tz = tz + (dz * 14 - tz) * min(1, dt * 6)
+    g3d.gravity(sin(tx * 0.01745) * 16, -9.8, sin(tz * 0.01745) * 16)
+}
+
+on sensor3d(s, o) {
+    if o == "ball" && s == "goal" && !done { done = true; best = best == 0 ? round(time * 10) / 10 : min(best, round(time * 10) / 10) }
+    if o == "ball" && substring(s, 0, 3) == "pit" { falls += 1; g3d.place("ball", -4, 0.5, -4) }
+}
+
+VStack(spacing: 10, alignment: .leading) {
+    HStack(spacing: 12) {
+        VStack(spacing: 2, alignment: .leading) {
+            Text("Grotto Tilt").font(.title)
+            Text("Click the game first · arrows or WASD tilt the grotto (gravity follows) · click a spot to tilt towards it · R restarts").font(.caption).color(.secondary)
+        }
+        Spacer()
+        VStack(spacing: 2, alignment: .trailing) {
+            Text(done ? "Home in \(fixed(time, 1)) s" : "\(fixed(time, 1)) s").font(size: 22, weight: "bold").monospaced("digits").id("tilt.time")
+            Text("\(falls) falls\(best > 0 ? " · best \(best) s" : "") · tilt \(round(tx)), \(round(tz))").font(.caption).color(.secondary).monospaced("digits")
+        }
+        Button("Restart") { time = 0.0; falls = 0; done = false; dx = 0; dz = 0; g3d.reset() }.id("tilt.restart")
+    }
+    Scene3D(camera: .follow("ball", offset: [0, 9.5, 5.5], smoothing: 0.35, fov: 50), background: "#141a24", fog: [14, 30]) {
+        Light(.ambient, intensity: 0.45)
+        Light(.directional, intensity: 0.9, direction: [-0.35, -1, -0.45])
+        Light(.point, color: "#7cf3c4", intensity: 1.4, range: 4).position([4, 1.2, 4])
+        Mesh(.box).size([10.4, 0.4, 10.4]).position([0, -0.2, 0]).material(.pbr("#3b4558", roughness: 0.8)).body3d(.static, friction: 0.6).id("floor")
+        for w, i in walls key i {
+            Mesh(.box).size([w.w, 0.6, w.d]).position([w.x, 0.3, w.z]).material(.pbr("#8c6f56", roughness: 0.6)).body3d(.static, friction: 0.3)
+        }
+        for p in pits key p.id {
+            Mesh(.cylinder).size([0.8, 0.02, 0.8]).position([p.x, 0.01, p.z]).material(.unlit("#05070b")).castShadow(false)
+            Mesh(.box).size([0.5, 0.3, 0.5]).position([p.x, 0.15, p.z]).visible(false).body3d(.static, sensor: true).id(p.id)
+        }
+        Mesh(.cylinder).size([1.1, 0.04, 1.1]).position([4, 0.02, 4]).material(.unlit("#7cf3c4")).castShadow(false)
+        Mesh(.box).size([0.8, 0.4, 0.8]).position([4, 0.2, 4]).visible(false).body3d(.static, sensor: true).id("goal")
+        Mesh(.sphere).size(0.6).position([-4, 0.4, -4]).material(.pbr("#e8edf5", roughness: 0.15, metalness: 0.8)).body3d(.dynamic, density: 2, friction: 0.5, restitution: 0.2, linearDamping: 0.15).id("ball")
+    }.frame(width: 600, height: 400).cornerRadius(14).clip().id("tilt.scene")
+}.padding(16)

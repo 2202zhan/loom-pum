@@ -1,0 +1,72 @@
+title "Slab Stacker"
+// Bodies spawn by appending rows · on collide3d with the ground ends the round · follow camera on an animated marker
+import g3d
+
+state slabs = []
+state n = 0
+state top = 0.5
+state sx = 0.0
+state sz = 0.0
+state over = false
+state best = 0
+state fallen = ""
+
+on key(code, down) {
+    if down && (code == "space" || code == "down" || code == "return") && !over {
+        n += 1
+        slabs.append(["id": "s\(n)", "x": sx, "y": top + 0.3, "z": sz, "hue": (n * 37) % 360])
+        top += 0.5
+    }
+    if down && code == "r" { slabs = []; n = 0; top = 0.5; over = false; fallen = ""; g3d.reset() }
+}
+
+on tap3d(id, x, y, z) {
+    if !over {
+        n += 1
+        slabs.append(["id": "s\(n)", "x": sx, "y": top + 0.3, "z": sz, "hue": (n * 37) % 360])
+        top += 0.5
+    }
+}
+
+on tick(dt) {
+    if !over {
+        let t = g3d.time()
+        let swing = 1.7 * sin(t * (1.4 + n * 0.07))
+        sx = n % 2 == 0 ? swing : 0
+        sz = n % 2 == 0 ? 0 : swing
+    }
+}
+
+on collide3d(a, b, speed) {
+    let slab = a == "ground" ? b : (b == "ground" ? a : "")
+    if substring(slab, 0, 1) == "s" && !over { over = true; fallen = slab; best = max(best, n - 1) }
+}
+
+VStack(spacing: 10, alignment: .leading) {
+    HStack(spacing: 12) {
+        VStack(spacing: 2, alignment: .leading) {
+            Text("Slab Stacker").font(.title)
+            Text("Click the game first · Space, ↓ or a click drops the sliding slab · the tower is real physics: overhangs tip · R restarts").font(.caption).color(.secondary)
+        }
+        Spacer()
+        VStack(spacing: 2, alignment: .trailing) {
+            Text("\(over ? n - 1 : n)").font(size: 22, weight: "bold").monospaced("digits").id("stack.score")
+            Text(over ? "a slab hit the ground · best \(best)" : "best \(best)").font(.caption).color(.secondary)
+        }
+        Button("Drop") { if !over { n += 1; slabs.append(["id": "s\(n)", "x": sx, "y": top + 0.3, "z": sz, "hue": (n * 37) % 360]); top += 0.5 } }.id("stack.drop")
+        Button("Restart") { slabs = []; n = 0; top = 0.5; over = false; fallen = ""; g3d.reset() }.id("stack.restart")
+    }
+    Scene3D(camera: .follow("eye", offset: [6.5, 4.5, 8.5], smoothing: 0.45, fov: 42), background: "#f3ead9", fog: [16, 40]) {
+        Light(.ambient, intensity: 0.55)
+        Light(.directional, intensity: 0.85, direction: [-0.5, -1, -0.3])
+        Mesh(.plane).size([40, 1, 40]).color("#d9c8a6").body3d(.static, friction: 0.9).id("ground")
+        Mesh(.box).size([2.4, 0.5, 2.4]).position([0, 0.25, 0]).material(.pbr("#6b5b4a", roughness: 0.7)).body3d(.static, friction: 0.9).id("base")
+        for s in slabs key s.id {
+            Mesh(.box).size([2.2, 0.5, 2.2]).position([s.x, s.y, s.z]).material(.pbr(hsl(s.hue, 55, 58), roughness: 0.5)).body3d(.dynamic, density: 1, friction: 0.9, restitution: 0.05).id(s.id)
+        }
+        if !over {
+            Mesh(.box).size([2.2, 0.5, 2.2]).position([sx, top + 0.3, sz]).material(.pbr(hsl(((n + 1) * 37) % 360, 55, 58), roughness: 0.5)).castShadow(true)
+        }
+        Mesh(.box).size(0.1).position([0, top - 0.5, 0]).visible(false).animation(0.4).id("eye")
+    }.frame(width: 600, height: 400).cornerRadius(14).clip().id("stack.scene")
+}.padding(16)
