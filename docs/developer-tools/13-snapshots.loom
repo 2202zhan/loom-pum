@@ -1,0 +1,14 @@
+title "Snapshots"
+state changed = false
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Snapshots").font(.largeTitle)
+        Text("Capture a preview, set or load a golden, then compare pixels at the selected raster scale.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Rect().frame(width: 124, height: 62).color(changed ? "#ef795d" : "#3d9ad6").cornerRadius(8).id("tools.sample")
+            Button("Change color") { changed = !changed }.id("tools.snapshot.toggle")
+            Text("Capture and set a golden, change the color, then capture and compare.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

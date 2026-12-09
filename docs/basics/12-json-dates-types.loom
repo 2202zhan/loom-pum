@@ -1,0 +1,19 @@
+// Demo "JSON, dates and types"
+type Ticket { title: string, time: string }
+enum Selection { empty, ticket(Ticket) }
+func repeatWith(value, transform: fn) = [transform(value), transform(value)]
+func identity<T>(value: T) -> T = value
+state input = "{\"title\":\"Review\",\"time\":\"2026-11-24T12:00:00Z\"}"
+state selection: Selection = .empty
+
+VStack(spacing: 12) {
+    TextField("Ticket JSON", text: $input)
+    Button("Decode") {
+        let item = jsonDecode(input, Ticket)
+        if item != nil { selection = Selection.ticket(item ?? ["title": "", "time": ""]) }
+    }
+    Text(match(selection, Selection.ticket, item => item.title, "No ticket"))
+    Text(match(selection, Selection.ticket, item => dateFormat(dateParse(item.time), "Asia/Dubai") ?? "Invalid date", ""))
+    let caption = x => "[\(identity(x))]"
+    Text(join(repeatWith("Preview", caption), " "))
+}.padding(20)

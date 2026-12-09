@@ -1,0 +1,18 @@
+// Demo "Parallel work and messages"
+import time
+import events
+import journal
+state status = "Ready"
+on message(topic, payload) { status = payload; journal.print(payload) }
+on load() {
+    status = "Working"
+    try {
+        let results = await all(time.sleep(300), time.sleep(500))
+        events.send("loaded", "Finished \(count(results)) calls")
+    } catch err { status = err }
+}
+VStack(spacing: 12) {
+    Text(status)
+    Button("Start") { emit("load") }
+    Button("Cancel") { time.cancelAwaits(); status = "Cancelled" }
+}.padding(20)

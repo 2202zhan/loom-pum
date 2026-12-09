@@ -1,0 +1,62 @@
+// v2 — НЕ ПРОВЕРЕНА в Loom. Вкладки «Авторы / По часам», период 24ч / 7дн / всё,
+// клик по автору фильтрует график по часам, подсветка пикового часа.
+// Часовой пояс зашит: 18000 = UTC+5 (Алматы).
+import telegram
+
+state context = [:]
+state messages = [] from telegram.chats.lastMessages(peerId: context.peerId, count: 200)
+state mode = 0
+state period = 2
+state who = ""
+
+func nameOf(m) = m.author.title ?? "Unknown"
+func hourOf(ts) = (((ts + 18000) % 86400) - (ts % 3600)) / 3600
+func bars(list) = sortBy(map(groupBy(list, m => nameOf(m)), g => ["id": g.key, "count": count(g.value)]), b => 0 - b.count)
+
+Screen {
+    let all = messages ?? []
+    let latest = first(sortBy(all, m => 0 - m.timestamp)).timestamp ?? 0
+    let cutoff = period == 0 ? latest - 86400 : period == 1 ? latest - 604800 : 0
+    let scoped = filter(all, m => m.timestamp >= cutoff)
+    let pool = who == "" ? scoped : filter(scoped, m => nameOf(m) == who)
+    let top = max(1, first(bars(scoped)).count ?? 1)
+    let hourly = map(range(24), h => count(filter(pool, m => hourOf(m.timestamp) == h)))
+    let peak = max(1, first(sortBy(hourly, c => 0 - c)) ?? 1)
+    let busiest = first(filter(range(24), h => hourly[h] == peak)) ?? 0
+    let mine = count(filter(scoped, m => !m.isIncoming))
+    let withMedia = count(filter(scoped, m => count(m.media ?? []) > 0))
+
+    SectionGap()
+    Header(text: "Chat Stats").id("title")
+    Card {
+        VStack(spacing: 10, alignment: .leading) {
+            Segments(titles: ["Авторы", "По часам"], selected: mode, compact: true).frame(width: 220, height: 30).onChange { mode = newValue }.id("mode")
+            Segments(titles: ["24 ч", "7 дн", "Всё"], selected: period, compact: true).frame(width: 220, height: 30).onChange { period = newValue }.id("period")
+            if mode == 0 {
+                for bar in slice(bars(scoped), 0, 10) key bar.id {
+                    HStack(spacing: 8) {
+                        Text(bar.id).font(.body).color(.text).lineLimit(1).frame(width: 110)
+                        Rectangle().frame(width: 8 + 160 * bar.count / top, height: 14).background(who == "" ? .accent : who == bar.id ? .accent : "accent@0.35").cornerRadius(4, curve: "continuous").animation(duration: 0.2, curve: "easeOut")
+                        Text("\(bar.count)").font(.body).color(.secondary)
+                    }.onTap { who = who == bar.id ? "" : bar.id }.id("bar:\(bar.id)").transition("fade")
+                }
+            } else {
+                Text(who == "" ? "Все участники" : "\(who) · нажмите, чтобы сбросить").font(.caption).color(.secondary).onTap { who = "" }.id("who")
+                HStack(spacing: 2, alignment: .bottom) {
+                    for h in range(24) key h {
+                        Rect().fill(h == busiest ? .accent : "accent@0.35").frame(width: 10, height: 4 + 72 * hourly[h] / peak).cornerRadius(topLeading: 3, topTrailing: 3)
+                    }
+                }.frame(height: 80, alignment: .bottom).id("hours")
+                HStack {
+                    Text("00").font(.caption).color(.secondary)
+                    Spacer()
+                    Text("12").font(.caption).color(.secondary)
+                    Spacer()
+                    Text("23").font(.caption).color(.secondary)
+                }
+                Text(count(pool) == 0 ? "Нет сообщений" : "Пик: \(padStart(str(busiest), 2, "0")):00 · \(peak) сообщ.").font(.caption).color(.secondary).id("peak")
+            }
+        }.padding(h: 14, v: 12).fillWidth()
+    }
+    Footer(text: "\(count(scoped)) из \(count(all)) · ваших \(mine) · с медиа \(withMedia)")
+}

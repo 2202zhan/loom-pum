@@ -1,0 +1,20 @@
+title "Preview settings"
+state loomDemoRTL = false
+state sample = ""
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Preview settings").font(.largeTitle)
+        Text("Use the preview toolbar for width and theme. Change locale, direction, raster scale and overlays here.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text(l10n("LoomDemo.Tools.Localized")).font(.title).id("tools.localized")
+            HStack(spacing: 12) {
+                Text(loomDemoRTL ? "مرحبا" : "Aa").font(.title)
+                Rect().frame(width: 48, height: 22).color(.accent)
+                Text(loomDemoRTL ? "Aa" : "مرحبا").font(.title)
+            }.id("tools.layout")
+            TextField("Type here", text: $sample).id("tools.input")
+            Text("Toggle Bounds or Perf, switch Day and Night, then select another locale.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

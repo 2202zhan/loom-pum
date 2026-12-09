@@ -1,0 +1,75 @@
+title "Media"
+state symbol = 0
+state playing = false
+state lottie = "business_hours"
+state sticker = ""
+state video = ""
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+component Tile(label) {
+    VStack(spacing: 6) {
+        ZStack { content }.frame(width: 72, height: 72).background(.surface).cornerRadius(12).clip()
+        Text(label).font(.caption).color(.secondary)
+    }
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Media").font(.largeTitle)
+            Text("Image sources, vector drawings, Lottie, stickers and video from the host").color(.secondary)
+        }
+
+        Demo(title: "Image sources", note: "SF Symbols tinted with the foreground colour, theme images, content modes and cross-fades") {
+            HStack(spacing: 12) {
+                Tile(label: "symbol") { Image("paperplane.fill").frame(width: 32, height: 32).color(.accent) }
+                Tile(label: "theme") { Image("icon.quote").color(.accent) }
+                Tile(label: "crossfade") { Image(["sun.max.fill", "moon.fill", "cloud.fill"][symbol]).frame(width: 32, height: 32).color(.orange).crossfade(0.3) }.onTap { symbol = (symbol + 1) % 3 }.id("crossfade")
+                Tile(label: "fill") { Image("photo.artframe").frame(width: 72, height: 72).contentMode("fill").color(.purple) }
+                Tile(label: "mask") { Image("person.crop.square.fill").frame(width: 56, height: 56).color(.green).mask("circle") }
+            }.id("images")
+        }
+
+        Demo(title: "Vector drawings", note: "Svg compiles SVG at build time; currentColor follows .color, so icons follow the theme") {
+            HStack(spacing: 16) {
+                Svg("""<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="currentColor" opacity="0.15"/><path d="M14 30 L22 18 L28 26 L32 22 L38 30 Z" fill="currentColor"/><circle cx="32" cy="15" r="4" fill="currentColor"/></svg>""").frame(width: 56).color(.accent)
+                Svg("""<svg viewBox="0 0 48 48"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a9e"/><stop offset="1" stop-color="#a18cd1"/></linearGradient></defs><circle cx="24" cy="24" r="20" fill="url(#g)"/></svg>""").frame(width: 56)
+                Path("M4 40 C30 0 60 80 116 30").frame(width: 120, height: 56).border(.accent, 3).lineCap("round").stroke(end: playing ? 1 : 0.2).animation(duration: 0.8, curve: "easeInOut").onTap { playing = !playing }.id("stroke")
+            }
+        }
+
+        Demo(title: "Lottie", note: "Media(\"lottie:<name>\") plays a bundled animation with the app's own player; :once and :tint variants") {
+            HStack(spacing: 16) {
+                Media("lottie:\(lottie)").frame(width: 96, height: 96).id("lottie")
+                Media("lottie:\(lottie):tint").frame(width: 64, height: 64).color(.accent).id("lottie.tint")
+                VStack(spacing: 6, alignment: .leading) {
+                    for n in ["business_hours", "duck_empty", "gift"] key n {
+                        Text(n).font(.caption).color(lottie == n ? .accent : .secondary).onTap { lottie = n }
+                    }
+                }
+            }
+        }
+
+        Demo(title: "Stickers and custom emoji", note: "Media(\"sticker:<id>\") plays an account sticker the screen registered; Media(\"emoji:<fileId>\") a custom emoji") {
+            HStack(spacing: 16) {
+                Media(sticker == "" ? "sticker:demo" : sticker).frame(width: 96, height: 96).background(.surface).cornerRadius(12).id("sticker")
+                Media("emoji:demo").frame(width: 40, height: 40).id("emoji")
+                Text(sticker == "" ? "The host registers stickers with LoomStickerFiles; LoomLab draws a stub" : sticker).font(.caption).color(.secondary).lineLimit(3)
+            }
+        }
+
+        Demo(title: "Video", note: "Hosted media views (video, players) sit in the layout like any view; aboveNatives() draws Loom content over them") {
+            ZStack(alignment: .bottomLeading) {
+                Media(video == "" ? "video" : video).frame(height: 150).fillWidth().background("#000000").id("video")
+                Text("LIVE").font(size: 11, weight: .bold).color("#ffffff").padding(h: 8, v: 3).background(.red).cornerRadius(6).margin(10).aboveNatives()
+            }.cornerRadius(12).clip()
+        }
+    }.padding(20)
+}.background(.surface)

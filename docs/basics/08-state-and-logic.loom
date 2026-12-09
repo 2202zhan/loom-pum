@@ -1,0 +1,103 @@
+title "State and logic"
+state count = 0
+state name = "Loom"
+state todos = [["id": 1, "title": "Write the screen", "done": true], ["id": 2, "title": "Compile it", "done": false], ["id": 3, "title": "Ship it", "done": false]]
+state next = 4
+state draft = ""
+state files = 3
+state events = 0
+
+func remaining(list) = count(filter(list, t => !t.done))
+func label(n) = n == 0 ? "All done" : plural(n, "# task left", "# tasks left")
+
+on reset() { count = 0; todos = map(todos, t => ["id": t.id, "title": t.title, "done": false]) }
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+component Swatch(token) {
+    VStack(spacing: 4) {
+        Rect().fill(token).frame(width: 44, height: 30).cornerRadius(8).border(.separator, 1)
+        Text(token).font(size: 10).color(.secondary)
+    }
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("State and logic").font(.largeTitle)
+            Text("State slots, bindings, functions, lambdas, actions, events, l10n, theming and accessibility").color(.secondary)
+        }
+
+        Demo(title: "State and bindings", note: "state slots are the screen's contract; $slot binds a control two-way; edit them live in the State tab below") {
+            HStack(spacing: 10) {
+                Button("−") { count -= 1 }.id("minus")
+                Text("\(count)").font(.title).monospaced("digits").frame(width: 60).textAlign(.center)
+                Button("+") { withAnimation(0.3) { count += 1 } }.id("plus")
+                Spacer()
+                Slider(value: $count, min: -10, max: 10, step: 1).frame(width: 160).id("count.slider")
+            }
+            TextField("Name", text: $name).id("binding.name")
+            Text("Hello, \(name == "" ? "stranger" : name)!").color(.secondary)
+        }
+
+        Demo(title: "Functions, lambdas and actions", note: "func and x => expr keep logic in the file; actions append, remove and update lists") {
+            for t, i in todos key t.id {
+                HStack(spacing: 10) {
+                    Checkbox(selected: t.done).onTap { todos[i].done = !t.done }
+                    Text(t.title).strikethrough(t.done).color(t.done ? .secondary : .text)
+                    Spacer()
+                    Text("✕").color(.secondary).onTap { withAnimation(0.25) { todos.remove(at: i) } }
+                }.transition(.fade)
+            }
+            HStack(spacing: 8) {
+                TextField("New task", text: $draft).onTap { if trim(draft) != "" { withAnimation(0.25) { todos.append(["id": next, "title": trim(draft), "done": false]) }; next += 1; draft = "" } }.id("todo.field")
+                Button("Add") { if trim(draft) != "" { withAnimation(0.25) { todos.append(["id": next, "title": trim(draft), "done": false]) }; next += 1; draft = "" } }
+            }
+            Text(label(remaining(todos))).font(.caption).color(.secondary)
+        }
+
+        Demo(title: "Events", note: "emit(\"name\", args…) hands an event to the host; the editor lists them in the Events tab") {
+            HStack(spacing: 8) {
+                Button("emit(\"open\", 42)") { events += 1; emit("open", 42) }.id("emit.open")
+                Button("emit(\"share\", name)") { events += 1; emit("share", name, count) }.id("emit.share")
+                Text("\(events) sent").font(.caption).color(.secondary)
+            }
+        }
+
+        Demo(title: "Localisation", note: "l10n(key, args…) reads the host's strings and shows an unknown key as is; plural picks the form") {
+            Text(l10n("LoomDemo.Tools.Localized")).id("l10n.welcome")
+            Text(l10n("LoomDemo.Unknown")).id("l10n.unknown")
+            HStack(spacing: 10) {
+                Text(plural(files, "# file", "# files")).id("plural")
+                Button("+") { files += 1 }
+                Button("−") { if files > 0 { files -= 1 } }
+            }
+        }
+
+        Demo(title: "Theming", note: "Colour tokens follow the theme: switch Day and Night in the preview bar; light:dark: pairs pick per theme") {
+            Wrap(spacing: 10) {
+                for t in ["accent", "text", "secondary", "card", "surface", "background", "separator", "red", "green", "orange"] key t { Swatch(token: t) }
+            }
+            Text("This text is dark brown by day and amber at night").color(light: "#5a3e1b", dark: "#ffd166").id("theme.pair")
+            Rect().frame(height: 8).fillWidth().cornerRadius(4).gradient(colors: [color(.accent, opacity: 0.2), "accent"], angle: 0)
+        }
+
+        Demo(title: "Accessibility", note: "accessibility(label, role:, value:, help:) and accessibilityAction; VoiceOver reads tappable views as one element") {
+            HStack(spacing: 10) {
+                Image("star.fill").frame(width: 20, height: 20).color(.orange)
+                Text("Favourite").font(.headline)
+                Spacer()
+                Text("\(count)").color(.secondary)
+            }.padding(10).background(.surface).cornerRadius(10).onTap { count += 1 }
+                .accessibility("Favourite", role: "button", value: "\(count) stars", help: "Adds a star")
+                .accessibilityAction("Reset") { count = 0 }.id("a11y")
+            Text("Tab focuses it; VoiceOver reads \"Favourite, \(count) stars, button\"").font(.caption).color(.secondary)
+        }
+    }.padding(20)
+}.background(.surface)

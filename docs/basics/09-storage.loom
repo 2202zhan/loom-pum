@@ -1,0 +1,59 @@
+title "Storage"
+import store
+
+state counter = 0 from store.watch("count", 0)
+state notes = [] from store.watch("notes", [])
+state usage = ["bytes": 0, "keys": 0, "maxBytes": 0, "maxKeys": 0]
+state draft = ""
+state error = ""
+
+func nextId(list) = count(list) == 0 ? 1 : list[count(list) - 1].id + 1
+
+on add() {
+    let current = store.get("notes") ?? []
+    if trim(draft) != "" { store.set("notes", current + [["id": nextId(current), "text": trim(draft)]]) }
+    draft = ""
+}
+on storeError(reason, key) { error = "refused: \(reason)" }
+
+ScrollView {
+    VStack(spacing: 18, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Storage").font(.largeTitle)
+            Text("Values live in the account database under a namespace the host picks; reopen the page and they are still here").color(.secondary)
+        }
+        VStack(spacing: 10, alignment: .leading) {
+            Text("Counter").font(.headline)
+            HStack(spacing: 10) {
+                Button("−") { store.set("count", counter - 1) }.id("store.minus")
+                Text("\(counter)").font(.title).monospaced("digits").frame(width: 60).textAlign(.center).id("store.count")
+                Button("+") { store.set("count", counter + 1) }.id("store.plus")
+                Spacer()
+                Button("Reset") { store.remove("count") }.id("store.reset")
+            }
+        }.padding(14).background(.card).cornerRadius(14).fillWidth()
+        VStack(spacing: 10, alignment: .leading) {
+            Text("Notes").font(.headline)
+            for n, i in notes key n.id {
+                HStack(spacing: 10) {
+                    Text(n.text)
+                    Spacer()
+                    Text("✕").color(.secondary).onTap { store.set("notes", filter(notes, x => x.id != n.id)) }.id("store.remove.\(n.id)")
+                }.transition(.fade)
+            }
+            HStack(spacing: 8) {
+                TextField("New note", text: $draft).id("store.field")
+                Button("Add") { let current = store.get("notes") ?? []
+                    if trim(draft) != "" { store.set("notes", current + [["id": nextId(current), "text": trim(draft)]]) }
+                    draft = "" }.id("store.add")
+            }
+            HStack(spacing: 8) {
+                Button("Usage") { usage = store.usage() }.id("store.usage")
+                Text("\(usage.bytes) of \(usage.maxBytes) bytes, \(usage.keys) keys").font(.caption).color(.secondary)
+                Spacer()
+                Button("Clear all") { store.clear() }.id("store.clear")
+            }
+            Text(error).font(.caption).color(.red)
+        }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }.padding(20)
+}

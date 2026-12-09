@@ -1,0 +1,35 @@
+{
+  "libraries" : {
+    "telegram.chats.lastMessages" : {
+      "value" : [
+        {
+          "author" : { "title" : "Lena" },
+          "id" : "message:2:42:0:1",
+          "isIncoming" : true,
+          "media" : [],
+          "peerId" : "peer:2:42",
+          "text" : "a",
+          "timestamp" : 1795218600
+        },
+        {
+          "author" : { "title" : "Lena" },
+          "id" : "message:2:42:0:2",
+          "isIncoming" : true,
+          "media" : [],
+          "peerId" : "peer:2:42",
+          "text" : "b",
+          "timestamp" : 1795218600
+        },
+        {
+          "author" : { "title" : "Max" },
+          "id" : "message:2:42:0:3",
+          "isIncoming" : true,
+          "media" : [],
+          "peerId" : "peer:2:42",
+          "text" : "c",
+          "timestamp" : 1795218600
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+title "Events"
+state count = 0
+state label = "Draft"
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Events").font(.largeTitle)
+        Text("Interact with the preview to see the events it emits.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Count: \(count)").font(.title).id("tools.count")
+            Button("Increment") { count += 1; emit("incremented", count) }.id("tools.increment")
+            Button("Clear count") { count = 0; emit("cleared") }.id("tools.clear")
+            TextField("Label", text: $label).id("tools.label")
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

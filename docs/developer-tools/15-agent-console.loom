@@ -1,0 +1,14 @@
+title "Agent console"
+
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Agent console").font(.largeTitle)
+        Text("Choose an agent tool, enter a JSON object and run it against the connected host.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Run loom_docs").font(.title).id("tools.agent")
+            Text("Leave the input as {} to list topics, or pass a topic such as language.").font(.caption)
+            HStack(spacing: 8) { Image("sf:terminal"); Text("The response appears in the console.") }
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

@@ -1,0 +1,17 @@
+title "Accessibility"
+state selected = false
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Accessibility").font(.largeTitle)
+        Text("Read the native accessibility hierarchy, including labels, roles, values and frames.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Actions for a document").font(.headline).id("tools.ax.heading")
+            Button("★") { selected = !selected }
+                .accessibilityLabel(selected ? "Remove favorite" : "Add favorite")
+                .accessibilityHelp("Changes the favorite status")
+                .id("tools.ax.favorite")
+            Text(selected ? "Favorited" : "Regular").id("tools.ax.status")
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

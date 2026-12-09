@@ -1,0 +1,14 @@
+title "Bytecode"
+state count = 2
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Bytecode").font(.largeTitle)
+        Text("Inspect compiler instructions and export the latest successful preview as a .loomb file.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("The expression evaluates to \(count * 3)").font(.title).id("tools.bytecode.value")
+            Button("Add two") { count += 2 }.id("tools.bytecode.add")
+            Text("The Bytecode pane shows the instructions behind both operations.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

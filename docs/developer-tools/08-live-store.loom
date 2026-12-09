@@ -1,0 +1,15 @@
+title "Live store"
+import store
+state count = 0 from store.watch("tools.count", 0)
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Live store").font(.largeTitle)
+        Text("Read and edit the Demo store. Enter a key and a JSON value, or delete the key.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Stored count: \(count)").font(.title).id("tools.store.count")
+            Button("Write to store") { store.set("tools.count", count + 1) }.id("tools.store.write")
+            Text("Set tools.count to another number in the pane to update this card.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

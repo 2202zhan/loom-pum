@@ -1,0 +1,13 @@
+title "Diagnostics"
+
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Diagnostics").font(.largeTitle)
+        Text("Select a message to jump to the source. Apply a quick fix when one is available.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("This text has a fixed frame").frame(width: 240).padding(8).background(.background).id("tools.warning")
+            Text("Apply the quick fix to move the padding outside the frame.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

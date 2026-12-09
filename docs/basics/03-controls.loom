@@ -1,0 +1,119 @@
+title "Controls"
+import ui
+
+state taps = 0
+state notifications = true
+state sounds = false
+state volume = 0.4
+state progress = 0.3
+state size = 2
+state tab = 0
+state checked = true
+state option = 1
+state time = ["hours": 9, "minutes": 30, "seconds": nil]
+state color = "#2481cc"
+state picked = "Nothing picked yet"
+state focus = "Press Tab to move focus"
+
+on chosen(value) { picked = "Picked \(value)" }
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Controls").font(.largeTitle)
+            Text("Buttons, switches, sliders, pickers, menus, tooltips and keyboard navigation").color(.secondary)
+        }
+
+        Demo(title: "Button", note: "Button(\"title\") is styled like the app's buttons; Button { label } draws only its label; pressScale, hoverColor and disabled states") {
+            HStack(spacing: 10) {
+                Button("Default") { taps += 1 }.id("plain")
+                Button { Text("Plain").color(.accent) }.onTap { taps += 1 }.id("label")
+                Button { HStack(spacing: 6) { Image("star.fill").frame(width: 14, height: 14); Text("Filled") } }.onTap { taps += 1 }.padding(h: 14, v: 7).background(.accent).color(.accentText).cornerRadius(9).pressScale(0.97).id("filled")
+                Text("Hover me").padding(h: 14, v: 7).background(.surface).hoverColor(.highlight).cornerRadius(9).cursor("pointingHand").onTap { taps += 1 }.id("hover")
+                Button("Disabled") { taps += 1 }.disabled(true).id("disabled")
+            }
+            Text(plural(taps, "# tap", "# taps")).font(.caption).color(.secondary)
+        }
+
+        Demo(title: "Switch", note: "Toggle animates its knob on a spring; a host can supply its native control instead") {
+            HStack { Text("Notifications"); Spacer(); Toggle(isOn: $notifications).id("toggle") }
+            HStack { Text("Sounds"); Spacer(); Switch(on: sounds).onTap { sounds = !sounds }.id("switch") }
+            HStack(spacing: 12) {
+                Checkbox(selected: checked).onTap { checked = !checked }.pressScale(1.03).id("checkbox")
+                Text("Checkbox")
+                Spacer()
+                for i in range(3) key i { Radio(selected: option == i).onTap { option = i }.id("radio\(i)") }
+                Text("Radio")
+            }
+        }
+
+        Demo(title: "Slider", note: "A plain slider, the LinearProgressControl knob slider (lineWidth:) and the vertical volume slider") {
+            HStack(spacing: 10) {
+                Image("speaker.fill").color(.secondary)
+                Slider(value: $volume).fillWidth().id("slider")
+                Text("\(round(volume * 100))%").monospaced("digits").frame(width: 44).textAlign(.trailing)
+            }
+            HStack(spacing: 10) {
+                Slider(progress, lineWidth: 3).frame(height: 20).fillWidth().onChange { progress = newValue }.id("knob")
+                Text("\(round(progress * 100))%").monospaced("digits").frame(width: 44).textAlign(.trailing)
+            }
+            HStack(spacing: 16) {
+                Slider(value: $volume, step: 0.1, vertical: true).padding(h: 6, v: 11).frame(width: 30, height: 100).id("vertical")
+                VStack(spacing: 8, alignment: .leading) {
+                    Progress(volume).tint(volume > 0.8 ? .red : .green).frame(width: 160)
+                    StepSlider(value: size, steps: ["XS", "S", "M", "L", "XL"]).frame(width: 240, height: 70).onChange { size = newValue }.id("steps")
+                }
+            }
+        }
+
+        Demo(title: "Segments", note: "The liquid-glass segment control with a sliding selection pill") {
+            Segments(titles: ["Day", "Week", "Month"], selected: tab, compact: true).frame(width: 260, height: 30).onChange { tab = newValue }.id("segments")
+        }
+
+        Demo(title: "Pickers", note: "DatePicker capsule, TimePicker fields and the WallpaperColorPicker plane") {
+            HStack(spacing: 12) {
+                DatePicker(title: "23 Nov 2026", width: 124, label: "Date").onTap { picked = "Date picker tapped" }.id("date")
+                TimePicker(time: time).frame(width: 120, height: 30).glass(radius: 16).onChange { time = newValue }.id("time")
+                Text("\(time.hours):\(padStart(str(time.minutes), 2, "0"))").monospaced("digits").color(.secondary)
+            }
+            HStack(spacing: 12) {
+                ColorPicker(color: color).frame(width: 220, height: 122).onChange { color = newValue }.id("color")
+                VStack(spacing: 6) {
+                    Rect().fill(color).frame(width: 60, height: 60).cornerRadius(12)
+                    Text(color).font(.caption).monospaced()
+                }
+            }
+        }
+
+        Demo(title: "Menus", note: "ui.menu opens the app menu; right click (onMenu) works anywhere; Menu draws the rows inline") {
+            HStack(spacing: 10) {
+                Button("Open menu") { ui.menu("chosen", ["Every 30 minutes", "Every hour", ["title": "Every day", "id": "day"], ["separator": true], ["title": "Never", "id": "never", "destructive": true]]) }.id("menu.button")
+                Text("Right click me").padding(h: 12, v: 6).background(.surface).cornerRadius(8).onMenu { ui.menu("chosen", ["Copy", "Forward", ["title": "Delete", "id": "delete", "destructive": true]]) }.id("menu.right")
+            }
+            Text(picked).font(.caption).color(.secondary)
+            Menu(items: [["title": "Reply", "key": "⌘R"], ["title": "Copy Link", "key": "⌘C"], ["separator": true], ["title": "Pin", "checked": true], ["title": "Delete", "destructive": true]], selected: -1, hovered: 1).frame(width: 220).id("menu.inline")
+        }
+
+        Demo(title: "Tooltips", note: "tooltip(…) shows the system help tag after the hover delay") {
+            HStack(spacing: 10) {
+                Image("info.circle").frame(width: 18, height: 18).color(.accent).tooltip("Loom shows the system help tag")
+                Text("Hover the icon and this text").tooltip("Tooltips follow clipping and scrolling")
+            }.id("tooltips")
+        }
+
+        Demo(title: "Keyboard", note: "Tab and Shift-Tab move focus through these rows; Space or Return activates, arrows move sliders, Esc clears") {
+            for r in ["Account", "Privacy", "Appearance"] key r {
+                HStack { Text(r); Spacer(); Text("›").color(.secondary) }.padding(h: 12, v: 8).background(.surface).cornerRadius(8).fillWidth().onTap { focus = "Opened \(r)" }.id("key.\(r)")
+            }
+            Text(focus).font(.caption).color(.secondary)
+        }
+    }.padding(20)
+}.background(.surface)

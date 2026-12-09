@@ -1,0 +1,16 @@
+title "Sources & network"
+import time
+state cadence = 500
+state ticks = 0 from time.tick(cadence, 0)
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Sources & network").font(.largeTitle)
+        Text("See source connections, host limits, arguments and the last value delivered to each slot.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Last clock value: \(ticks)").font(.title).id("tools.source.value")
+            Button("Change interval") { cadence = cadence == 500 ? 1000 : 500 }.id("tools.source.rate")
+            Text("The pane shows the updated source arguments and latest value.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

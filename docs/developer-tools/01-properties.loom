@@ -1,0 +1,17 @@
+title "Properties"
+
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Properties").font(.largeTitle)
+        Text("Turn on Inspect and pick an element to see its frame, style and source.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text("Element properties").font(.headline).id("tools.heading")
+            HStack(spacing: 8) {
+                Image("sf:cursorarrow.click").frame(width: 24, height: 24)
+                Text("Pick this card").font(.title)
+            }.padding(12).background(.accent).color("#ffffff").cornerRadius(8).id("tools.card")
+            Text("The inspector follows the element you pick and points back to its source.").font(.caption)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

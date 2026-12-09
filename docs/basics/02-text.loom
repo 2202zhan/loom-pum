@@ -1,0 +1,116 @@
+title "Text"
+state name = ""
+state password = ""
+state query = ""
+state code = ""
+state rich = ""
+state link = ""
+state likes = 1280
+state emojiFile = ""
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Text").font(.largeTitle)
+            Text("Fonts, spans, links, spoilers, custom emoji, quotes, selection and every text input").color(.secondary)
+        }
+
+        Demo(title: "Fonts and styles", note: "Theme font styles, weights, designs, decorations and truncation") {
+            Text("Large title").font(.largeTitle)
+            Text("Headline").font(.headline)
+            Text("Body text in the theme's body style").font(.body)
+            HStack(spacing: 12) {
+                Text("Bold").bold()
+                Text("Strike").strikethrough()
+                Text("Underline").underline()
+                Text("12:30").monospaced()
+                Text("Rounded").font(size: 15, weight: .semibold, design: .rounded)
+                Text("Serif").fontDesign(.serif)
+            }
+            Text("A long line that is cut to one line with an ellipsis at its end, because lineLimit is one").lineLimit(1).color(.secondary)
+            Text("a_really_long_file_name_that_keeps_its_ending_visible.pdf").lineLimit(1).lineBreak(.middle).color(.secondary)
+        }
+
+        Demo(title: "Spans and links", note: "Text { Span(…) } styles runs inside one paragraph; onLink receives the clicked target") {
+            Text {
+                Span("Run ")
+                Span("swift build").code()
+                Span(", then read ")
+                Span("the docs").link("https://example.com")
+                Span(" and ")
+                Span("ship it").bold().color(.red)
+                Span(".")
+            }.onLink { link = url }.id("spans")
+            Text(link == "" ? "Click the link" : "Clicked \(link)").font(.caption).color(.secondary)
+        }
+
+        Demo(title: "Markdown", note: "markdown(.rich): **bold**, *italic*, `code`, ~~strike~~, ||spoiler|| and links") {
+            Text("**Bold**, *italic*, `code`, ~~strike~~, ||a hidden spoiler|| and [a link](https://example.com).").markdown(.rich).onLink { link = url }.id("markdown")
+        }
+
+        Demo(title: "Spoilers", note: "Span(…).spoiler() hides glyphs under animated dust; click to reveal") {
+            Text {
+                Span("The answer is ")
+                Span("forty-two").spoiler()
+                Span(", and the password is ")
+                Span("hunter2").spoiler().bold()
+                Span(".")
+            }.id("spoilers")
+        }
+
+        Demo(title: "Custom emoji", note: "Span(\"🔥\").emoji(fileId) keeps the emoji's place in the line; the host's image source draws the sticker") {
+            Text {
+                Span("Loom draws custom emoji ")
+                Span("🔥").emoji(emojiFile == "" ? "emoji:demo" : emojiFile)
+                Span(" inline with the text ")
+                Span("⭐️").emoji(emojiFile == "" ? "emoji:star" : emojiFile)
+            }.font(size: 15).id("emoji")
+        }
+
+        Demo(title: "Quotes and code blocks", note: "Prelude Quote and CodeBlock: block quotes with the accent bar") {
+            Quote(text: "Simple things should be simple, complex things should be possible.").id("quote")
+            CodeBlock(code: "VStack { Text(\"Hello\") }.padding(20)", language: "loom").id("code")
+        }
+
+        Demo(title: "Selection", note: "selectable() texts select with the mouse; ⌘C copies, right click shows the text menu") {
+            Text("Select any part of this paragraph with the mouse. Double click selects a word, and the selection survives updates of other views.").selectable().id("selectable")
+        }
+
+        Demo(title: "Animated counter", note: "Text(…).counter() rolls only the characters that changed") {
+            HStack(spacing: 12) {
+                Text("\(likes)").counter().font(size: 24, weight: .bold).monospaced("digits").id("counter")
+                Button("+1") { likes += 1 }
+                Button("+99") { likes += 99 }
+                Button("−50") { likes -= 50 }
+            }
+        }
+
+        Demo(title: "TextField", note: "Native text fields bound to state; secure() makes a password field") {
+            TextField("Your name", text: $name).id("name")
+            TextField("Password", text: $password).secure().id("password")
+            if name != "" { Text("Hello, \(name)!").transition(.fade) }
+        }
+
+        Demo(title: "SearchField", note: "The native search field: centred placeholder at rest, clear button, Esc clears") {
+            SearchField("Search", text: $query).id("search")
+            Text(query == "" ? "Type to search" : "Searching for \"\(query)\"").font(.caption).color(.secondary)
+        }
+
+        Demo(title: "CodeField", note: "Login code cells: digits pop in, the focused cell is outlined") {
+            CodeField(count: 5, code: $code).frame(width: 252, height: 40).id("codefield")
+            Text(utf16(code) == 5 ? "Code \(code) complete" : "\(utf16(code)) of 5 digits").font(.caption).color(.secondary)
+        }
+
+        Demo(title: "RichInput", note: "RichInputRow: formatted input with entities, a limit counter and link detection") {
+            RichInputRow(text: $rich, id: "rich", entities: [], placeholder: "Write a caption with **bold** or a link", limit: 200, counter: true, linkHosts: ["example.com"])
+        }
+    }.padding(20)
+}.background(.surface)

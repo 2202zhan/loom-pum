@@ -1,0 +1,22 @@
+title "Timers & async"
+import time
+state message = "Idle"
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Timers & async").font(.largeTitle)
+        Text("Watch scheduled timers and suspended awaits. Cancel either group from the pane.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            Text(message).font(.title).id("tools.tasks.message")
+            Button("Schedule timer") {
+                message = "Timer pending"
+                after(8) { message = "Timer completed" }
+            }.id("tools.timer")
+            Button("Start await", exclusive: true) {
+                message = "Await pending"
+                await time.sleep(8000)
+                message = "Await completed"
+            }.id("tools.await")
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

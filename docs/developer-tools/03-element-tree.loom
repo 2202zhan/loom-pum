@@ -1,0 +1,17 @@
+title "Element tree"
+state expanded = false
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Element tree").font(.largeTitle)
+        Text("Expand the rendered tree. Select an element to highlight it and reveal its source.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            HStack(spacing: 8) {
+                Circle().frame(width: 14, height: 14).color(.accent).id("tools.marker")
+                Text("Parent stack").font(.headline).id("tools.parent")
+            }.id("tools.stack")
+            Button("Toggle details") { expanded = !expanded }.id("tools.expand")
+            if expanded { Text("Dynamically inserted").id("tools.details") }
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

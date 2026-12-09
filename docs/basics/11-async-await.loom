@@ -1,0 +1,93 @@
+title "Async & Await"
+import ui
+import time
+
+state confirmStatus = "Tap to ask for confirmation"
+state loading = false
+state fetchStatus = "Idle"
+state fetchedCount = 0
+state pipeline = "Ready"
+state pipelineRunning = false
+
+async func simulateFetch(delayMs) {
+    await time.sleep(delayMs)
+    return "Profile #\(fetchedCount + 1) loaded"
+}
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Async & Await").font(.largeTitle)
+            Text("Suspend actions across dialogs, timers and async library calls without splitting control flow").color(.secondary)
+        }
+
+        Demo(title: "Confirmation with await ui.confirm", note: "exclusive: true ignores repeated taps while the confirmation dialog is open") {
+            HStack(spacing: 10) {
+                Button("Delete Draft", exclusive: true) {
+                    confirmStatus = "Waiting for confirmation…"
+                    let ok = await ui.confirm("Delete Draft?", "This removes the unsaved draft permanently.", "Delete", true)
+                    confirmStatus = ok ? "Draft deleted" : "Cancelled"
+                }.id("async.confirm")
+                Text(confirmStatus).font(.caption).color(.secondary).id("async.confirmStatus")
+            }
+        }
+
+        Demo(title: "Simulated Async Fetch with Spinner", note: "Shows a Spinner while awaiting, and catches timeouts with try / catch") {
+            HStack(spacing: 10) {
+                Button("Fetch Profile", exclusive: true) {
+                    loading = true
+                    fetchStatus = "Fetching…"
+                    try {
+                        let result = await simulateFetch(500)
+                        fetchedCount += 1
+                        fetchStatus = result
+                    } catch err {
+                        fetchStatus = "Failed: \(err)"
+                    }
+                    loading = false
+                }.disabled(loading).id("async.fetch")
+                Button("Timeout Demo", exclusive: true) {
+                    loading = true
+                    fetchStatus = "Waiting (0.2s timeout)…"
+                    try {
+                        let _ = await(timeout: 0.2) time.sleep(2000)
+                        fetchStatus = "Unexpectedly finished"
+                    } catch err {
+                        fetchStatus = "Caught error: \(err)"
+                    }
+                    loading = false
+                }.disabled(loading).id("async.timeout")
+                if loading {
+                    Spinner().frame(width: 16, height: 16).id("async.spinner")
+                }
+            }
+            Text(fetchStatus).font(.caption).color(.secondary).id("async.fetchStatus")
+        }
+
+        Demo(title: "Sequential Awaits in a For Loop", note: "for loops inside actions snapshot the list and await each iteration in order") {
+            HStack(spacing: 10) {
+                Button("Run Pipeline", exclusive: true) {
+                    pipelineRunning = true
+                    for step, i in ["Connect", "Verify", "Sync"] {
+                        pipeline = "Step \(i + 1)/3: \(step)…"
+                        await time.sleep(300)
+                    }
+                    pipeline = "Pipeline complete"
+                    pipelineRunning = false
+                }.disabled(pipelineRunning).id("async.pipeline")
+                if pipelineRunning {
+                    Spinner().frame(width: 16, height: 16)
+                }
+                Text(pipeline).font(.caption).color(.secondary).id("async.pipelineStatus")
+            }
+        }
+    }.padding(20)
+}.background(.surface)

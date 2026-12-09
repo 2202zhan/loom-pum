@@ -1,0 +1,19 @@
+title "Profile"
+state rows = range(500)
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        Text("Profile").font(.largeTitle)
+        Text("Measure a separate preview using the current fixture and viewport.").font(.body).color(.secondary)
+        VStack(spacing: 12, alignment: .leading) {
+            ScrollView {
+                List(spacing: 4) {
+                    for index in rows key index {
+                        Text("Sample row \(index)").padding(6).fillWidth().background(.background)
+                    }
+                }
+            }.frame(height: 180).id("tools.profile.list")
+            Spacer().frame(height: 8)
+        }.padding(16).fillWidth().background(.card).cornerRadius(14)
+    }.padding(22).fillWidth()
+}.id("tools.scroll")

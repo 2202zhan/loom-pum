@@ -1,0 +1,140 @@
+title "Layout"
+state columns = 3
+state tiles = [1, 2, 3, 4, 5, 6, 7]
+state next = 8
+state page = 0
+state chats = [["id": 0, "name": "Pinned", "header": true], ["id": 1, "name": "Saved Messages"], ["id": 2, "name": "Loom team"], ["id": 3, "name": "Chats", "header": true], ["id": 4, "name": "Alice"], ["id": 5, "name": "Bob"], ["id": 6, "name": "Carol"], ["id": 7, "name": "Dave"], ["id": 8, "name": "Erin"], ["id": 9, "name": "Frank"], ["id": 10, "name": "Archive", "header": true], ["id": 11, "name": "Old group"], ["id": 12, "name": "Newsletter"]]
+state swiped = ""
+state tags = ["Swift", "Rust", "Loom", "AppKit", "macOS", "Metal", "Core Animation", "Fast"]
+
+component Demo(title, note) {
+    VStack(spacing: 6, alignment: .leading) {
+        Text(title).font(.headline)
+        Text(note).font(.caption).color(.secondary)
+        VStack(spacing: 10, alignment: .leading) { content }.padding(14).background(.card).cornerRadius(14).fillWidth()
+    }
+}
+
+component Tag(label) {
+    Text(label).font(.caption).padding(h: 10, v: 5).background(.accent, opacity: 0.12).color(.accent).cornerRadius(12)
+}
+
+ScrollView {
+    VStack(spacing: 22, alignment: .leading) {
+        VStack(spacing: 4, alignment: .leading) {
+            Text("Layout").font(.largeTitle)
+            Text("Stacks, grids, lazy lists, scroll views, pagers and flow layout").color(.secondary)
+        }
+
+        Demo(title: "Stacks", note: "VStack, HStack and ZStack: spacing, alignment, justify, grow() and alignSelf()") {
+            HStack(spacing: 8) {
+                Text("leading").padding(8).background(.surface).cornerRadius(8)
+                Text("grow()").padding(8).background(.accent, opacity: 0.15).cornerRadius(8).grow()
+                Text("trailing").padding(8).background(.surface).cornerRadius(8)
+            }.id("hstack")
+            HStack(spacing: 8, alignment: .top) {
+                for a in ["top", "center", "bottom"] key a {
+                    VStack(spacing: 0) {
+                        Text(a).font(.caption).padding(6).background(.accent).color(.accentText).cornerRadius(6).alignSelf(a == "top" ? .leading : a == "center" ? .center : .trailing)
+                    }.frame(height: 60).fillWidth().justify(a == "top" ? .start : a == "center" ? .center : .end).background(.surface).cornerRadius(8)
+                }
+            }.id("alignment")
+            ZStack {
+                Rect().fill(.accent).frame(width: 140, height: 64).cornerRadius(12)
+                Text("ZStack").color(.accentText).font(.headline)
+                Circle().fill(.orange).frame(width: 18, height: 18).offset(x: 54, y: -20)
+            }.id("zstack")
+        }
+
+        Demo(title: "Grid", note: "Grid(columns:) builds every cell eagerly; good for short, fixed collections") {
+            Grid(columns: 4, spacing: 8) {
+                for c in ["red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple"] key c {
+                    VStack(spacing: 4) {
+                        Circle().frame(width: 22, height: 22).fill(c)
+                        Text(c).font(.caption).color(.secondary)
+                    }.padding(8).background(.surface).cornerRadius(10).fillWidth()
+                }
+            }.id("grid")
+        }
+
+        Demo(title: "LazyGrid", note: "A keyed lazy grid: change the column count, add or remove cells, and the cells reflow with grow/shrink transitions") {
+            HStack(spacing: 8) {
+                for n in [2, 3, 4] key n {
+                    Text("\(n) columns").font(.caption).padding(h: 10, v: 6).background(columns == n ? .accent : .surface).color(columns == n ? .accentText : .text).cornerRadius(8).onTap { withAnimation(0.35) { columns = n } }
+                }
+                Spacer()
+                Button("Add") { withAnimation(0.35) { tiles = [next] + tiles; next += 1 } }.id("grid.add")
+                Button("Remove") { withAnimation(0.35) { if count(tiles) > 0 { tiles.remove(at: 0) } } }.id("grid.remove")
+            }
+            ScrollView {
+                LazyGrid(columns: columns, spacing: 8, rowSpacing: 8) {
+                    for t in tiles key t {
+                        ZStack { Text("\(t)").font(.title).color(.accentText) }.frame(height: 56).fillWidth().background(hsl(t * 37 % 360, 60, 55)).cornerRadius(10).transition("grow|shrink").animation(.snappy).id("tile\(t)")
+                    }
+                }
+            }.frame(height: 200).id("lazygrid")
+        }
+
+        Demo(title: "List", note: "A lazy List with sticky section headers and swipe actions (swipe a row sideways on the trackpad)") {
+            ScrollView {
+                List(spacing: 0) {
+                    for c in chats key c.id {
+                        if c.header ?? false {
+                            Text(upper(c.name)).font(.caption).color(.secondary).padding(h: 12, v: 6).fillWidth().background(.surface).sticky()
+                        } else {
+                            HStack(spacing: 10) {
+                                Circle().fill(hsl(c.id * 53 % 360, 55, 60)).frame(width: 30, height: 30)
+                                Text(c.name)
+                                Spacer()
+                            }.padding(h: 12, v: 8).background(.card).fillWidth()
+                                .reveal(leading: [["id": "read", "title": "Read", "color": "#8e8e93"]], trailing: [["id": "pin", "title": "Pin", "color": "#34c759"], ["id": "delete", "title": "Delete", "color": "#ff3b30", "destructive": true]]) { swiped = c.name + ": " + action }
+                        }
+                    }
+                }
+            }.frame(height: 240).cornerRadius(10).id("list")
+            Text(swiped == "" ? "No swipe yet" : "Swiped \(swiped)").font(.caption).color(.secondary)
+        }
+
+        Demo(title: "ScrollView(.horizontal)", note: "A horizontal strip: the wheel and vertical trackpad deltas scroll it sideways") {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    for i in range(16) key i {
+                        VStack(spacing: 4) {
+                            Rect().fill(hsl(i * 22, 65, 60)).frame(width: 64, height: 44).cornerRadius(8)
+                            Text("#\(i + 1)").font(.caption).color(.secondary)
+                        }
+                    }
+                }.padding(v: 4)
+            }.frame(height: 72).id("hscroll")
+        }
+
+        Demo(title: "Pager", note: "Pages as big as the pager; drag sideways or use the tabs") {
+            HStack(spacing: 6) {
+                for i in range(3) key i {
+                    Text(["Photos", "Videos", "Files"][i]).font(.caption).padding(h: 12, v: 6).background(page == i ? .accent : .surface).color(page == i ? .accentText : .text).cornerRadius(14).onTap { withAnimation(0.3) { page = i } }
+                }
+            }
+            Pager(selection: $page) {
+                for i in range(3) key i {
+                    VStack(spacing: 6) {
+                        Text(["Photos", "Videos", "Files"][i]).font(.title)
+                        Text("Page \(i + 1) of 3").color(.secondary)
+                    }.fillWidth().fillHeight().justify(.center).background(hsl(200 + i * 50, 60, 92)).cornerRadius(12)
+                }
+            }.frame(height: 130).id("pager")
+        }
+
+        Demo(title: "Wrap", note: "Wrap (Flow) lays children in rows and wraps them") {
+            Wrap(spacing: 6) {
+                for t in tags key t { Tag(label: t) }
+            }.id("wrap")
+        }
+
+        Demo(title: "ViewThatFits", note: "The first child that fits the width wins; resize the preview to see it switch") {
+            ViewThatFits {
+                HStack(spacing: 8) { Text("Wide layout: everything on one line").frame(minWidth: 280); Button("Action") { } }
+                VStack(spacing: 6, alignment: .leading) { Text("Narrow layout"); Button("Action") { } }
+            }.id("fits")
+        }
+    }.padding(20)
+}.background(.surface)
