@@ -15,7 +15,9 @@ Loom — язык и UI-фреймворк Telegram для macOS (предста
 - `docs/basics/` — демо из раздела Basics (Layout, Text, Controls, Charts, Visuals, Motion, Media, State and logic, Storage, Loom Language, Async & Await, JSON/dates/types, Parallel work)
 - `docs/developer-tools/` — демо инструментов редактора
 - `docs/games/` — игровые демо: 2D-физика `p2d` (арканоид, платформер, тайлмапы, спрайты, A*), 3D `g3d` (Scene3D, navmesh)
-- `docs/telegram/` — демо с реальными данными Telegram (Message Finder: `inbox`, `finder`)
+- `docs/telegram/` — 26 демо с реальными данными Telegram (чаты, сообщения, поиск, события, профили, стикеры, истории, звонки, статистика)
+- `docs/TELEGRAM-API.md` — **сгенерированный** справочник по всем методам `telegram.*` и `inbox.*` с аргументами и режимами. Чтобы узнать, есть ли метод, смотреть сюда. Руками не править: после добавления демо запустить `python3 tools/gen_telegram_api.py`
+- `tools/` — скрипты для работы с базой
 - `examples/` — наши плагины (`chat-stats`)
 
 ## Контекст пользователя

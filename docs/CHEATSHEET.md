@@ -151,6 +151,29 @@ ChartLegend(series:, visible: $visible, style:)
 - Шаблоны входов (entries): Empty add-on, Panel, Side panel, Menu action, Header button, Chat badge, Widget, Bubble, Settings page, Page, Modal window, Overlay, Automation (по расписанию 60 с – 24 ч), Watcher (на каждое входящее), Command (/команда), Chart, Confirmed action.
 - Виды входов, которые встречались: `floatingPanel`, `chatMenu`.
 
+### Полный Telegram API: `docs/TELEGRAM-API.md`
+
+Это 210 методов в 20 пространствах: `chats, messages, search, analytics, events, profile, contacts, bots, stickers, reactions, stories, gifts, stars, calls, savedMessages, stats, themes, localization, feed`. Справочник генерируется командой `python3 tools/gen_telegram_api.py`, после новых демо её запускают заново.
+
+Паттерн из всех Telegram-демо:
+```loom
+state chats = "__loading__" from telegram.chats.list(folder: "root", count: 25)
+// "__loading__" → загрузка, nil → ошибка/нет прав, иначе данные; chats.status == "suspended" → пауза (chats.reason)
+// пагинация: {items, hasEarlier, nextCursor} → cursor = x.nextCursor; x = "__loading__"
+// выбранный чат делят между демо через store: store.watch("telegram.demo.peerId", nil)
+on change(name) { if name == "chats" && chats != "__loading__" && chats != nil { ... } }
+```
+id-формат: `peer:2:42` (чат), `message:2:42:0:7` (сообщение). Права в plugin.json: `messages.read`, `contacts.read`, `stories.read`, `calls.read`, `stats.read`, `gifts.read`, `themes.read`. Это видно по текстам ошибок в демо.
+
+Полезное для наших плагинов:
+- `telegram.analytics.messageStats(peerId:, from:, to:, maxMessages: 2000, topWordsLimit: 12)` → `{scannedCount, countsBySender, topWords: [{word, count}], computeMs}`. Это готовая статистика чата, считается вне главного потока.
+- `telegram.messages.inRange(peerId:, from:, to:, count:, cursor:)` выдаёт сообщения за период (unix-секунды), `forDay(peerId:, date: "2026-11-23", tzOffset:, count:, cursor:)` — за день.
+- `telegram.events.onNewMessage(filter: "all"|"mentions"|"media", peerId:)` — живой поток новых сообщений.
+- `telegram.messages.translate(messageId:, toLang:, tone:)` и `summarize(messageId:, toLang:)` — перевод и пересказ.
+- `telegram.chats.unreadSummary()` → `{unreadMessages, unreadChats}`.
+
+Новые функции из этих демо: `formatDate(ts, "time"|"short")`, `formatDuration(sec)`, `reduce(list, init, (acc, v) => …)`, `sum(list, "key")`, `compact(n)` (1.2K), `keys(dict)`, `dict[key]`, `.bold(cond)`, `.grow(1)`, `SearchField(...).loading(b)`, `Toggle(...).disabled(b).onChange {}`. Компоненты принимают параметры по умолчанию: `component PanelBox(heading, note = "")`.
+
 ### Библиотеки `inbox` и `finder` (из `docs/telegram/01-message-finder.loom`)
 
 ```loom
